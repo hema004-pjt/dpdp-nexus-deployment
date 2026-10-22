@@ -1,0 +1,251 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =============================================================
+   DPDP NEXUS — DESIGN TOKENS
+   Warm ivory / porcelain / graphite / carbon foundation with
+   saffron · burnt orange · copper · emerald · lime · gold accents.
+   All values are RGB channel triplets so Tailwind can apply the
+   `/ <alpha-value>` opacity modifier.
+   ============================================================= */
+
+:root {
+  /* --- surfaces --------------------------------------------- */
+  --bg-canvas: 251 248 243;      /* warm ivory   */
+  --bg-subtle: 244 239 231;      /* porcelain    */
+  --bg-sunken: 237 230 218;      /* deep sand    */
+  --surface: 255 255 255;
+  --surface-raised: 255 253 250;
+  --surface-inverse: 28 26 23;   /* carbon       */
+
+  /* --- borders ---------------------------------------------- */
+  --border: 226 217 202;
+  --border-strong: 201 189 169;
+  --border-subtle: 239 232 220;
+
+  /* --- text ------------------------------------------------- */
+  --text-primary: 28 26 23;      /* carbon       */
+  --text-secondary: 87 83 75;    /* graphite     */
+  --text-tertiary: 132 125 113;  /* stone        */
+  --text-inverse: 251 248 243;
+
+  /* --- accents ---------------------------------------------- */
+  --accent-saffron: 232 145 43;
+  --accent-burnt: 194 82 31;
+  --accent-copper: 169 104 47;
+  --accent-emerald: 23 121 90;
+  --accent-lime: 111 143 42;
+  --accent-gold: 199 154 50;
+
+  /* --- risk semantics --------------------------------------- */
+  --risk-critical: 163 42 30;
+  --risk-high: 194 82 31;
+  --risk-medium: 176 132 26;
+  --risk-low: 106 135 40;
+  --risk-resolved: 23 121 90;
+  --risk-none: 132 125 113;
+
+  /* --- intelligence / evidence ------------------------------ */
+  --ai: 33 103 119;
+  --ai-soft: 223 238 240;
+  --evidence: 76 90 107;
+
+  /* --- interaction ------------------------------------------ */
+  --focus: 180 83 27;
+  --shadow-rgb: 60 46 28;
+
+  /* --- data visualisation ----------------------------------- */
+  --chart-1: 194 82 31;
+  --chart-2: 33 103 119;
+  --chart-3: 199 154 50;
+  --chart-4: 23 121 90;
+  --chart-5: 138 90 59;
+  --chart-6: 106 135 40;
+  --chart-7: 76 90 107;
+  --chart-8: 163 42 30;
+
+  /* --- motion ----------------------------------------------- */
+  --dur-instant: 90ms;
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 320ms;
+  --dur-scene: 520ms;
+  --ease-entrance: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* --- layout ----------------------------------------------- */
+  --topbar-h: 60px;
+  --sidebar-w: 264px;
+  --sidebar-w-collapsed: 68px;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: 20 19 16;
+  --bg-subtle: 28 26 23;
+  --bg-sunken: 15 14 12;
+  --surface: 32 30 26;
+  --surface-raised: 39 36 32;
+  --surface-inverse: 245 240 232;
+
+  --border: 53 49 43;
+  --border-strong: 74 69 61;
+  --border-subtle: 42 39 34;
+
+  --text-primary: 245 240 232;
+  --text-secondary: 181 174 162;
+  --text-tertiary: 131 124 113;
+  --text-inverse: 28 26 23;
+
+  --accent-saffron: 242 169 59;
+  --accent-burnt: 228 113 60;
+  --accent-copper: 201 139 78;
+  --accent-emerald: 53 168 123;
+  --accent-lime: 155 191 58;
+  --accent-gold: 223 185 79;
+
+  --risk-critical: 217 80 63;
+  --risk-high: 228 113 60;
+  --risk-medium: 223 185 79;
+  --risk-low: 155 191 58;
+  --risk-resolved: 53 168 123;
+  --risk-none: 145 138 126;
+
+  --ai: 79 163 181;
+  --ai-soft: 26 47 52;
+  --evidence: 138 155 175;
+
+  --focus: 242 169 59;
+  --shadow-rgb: 0 0 0;
+
+  --chart-1: 228 113 60;
+  --chart-2: 79 163 181;
+  --chart-3: 223 185 79;
+  --chart-4: 53 168 123;
+  --chart-5: 194 143 96;
+  --chart-6: 155 191 58;
+  --chart-7: 138 155 175;
+  --chart-8: 217 80 63;
+
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    border-color: rgb(var(--border));
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: rgb(var(--bg-canvas));
+    color: rgb(var(--text-primary));
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "cv01", "cv03", "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100dvh;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    text-wrap: balance;
+  }
+
+  /* Visible, on-brand focus treatment. Never removed. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--focus));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: rgb(var(--accent-saffron) / 0.28);
+    color: rgb(var(--text-primary));
+  }
+
+  /* Numeric data always aligns */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+}
+
+@layer components {
+  .shell-pad {
+    @apply px-5 sm:px-7 lg:px-10;
+  }
+
+  .card-base {
+    @apply rounded-lg border border-line bg-surface;
+  }
+
+  .hairline {
+    @apply border-b border-line-subtle;
+  }
+
+  .text-eyebrow {
+    @apply text-2xs font-semibold uppercase tracking-[0.14em] text-ink-tertiary;
+  }
+
+  .grain::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.32;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+  }
+
+  [data-theme="dark"] .grain::before {
+    mix-blend-mode: screen;
+    opacity: 0.14;
+  }
+
+  .scrollbar-slim {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border-strong)) transparent;
+  }
+  .scrollbar-slim::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scrollbar-slim::-webkit-scrollbar-thumb {
+    background: rgb(var(--border-strong));
+    border-radius: 99px;
+  }
+  .scrollbar-slim::-webkit-scrollbar-track { background: transparent; }
+
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100]
+           focus:rounded-md focus:bg-surface-inverse focus:px-4 focus:py-2
+           focus:text-sm focus:font-medium focus:text-ink-inverse;
+  }
+}
+
+@layer utilities {
+  .mask-fade-b {
+    -webkit-mask-image: linear-gradient(to bottom, black 62%, transparent 100%);
+    mask-image: linear-gradient(to bottom, black 62%, transparent 100%);
+  }
+  .mask-fade-r {
+    -webkit-mask-image: linear-gradient(to right, black 82%, transparent 100%);
+    mask-image: linear-gradient(to right, black 82%, transparent 100%);
+  }
+}
+
+/* Accessibility: honour the OS reduced-motion setting everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

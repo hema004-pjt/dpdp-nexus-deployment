@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DPDP Nexus</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="app">
+    <header class="brand">
+      <div class="mark">N</div>
+      <div><strong>DPDP NEXUS</strong><span>Privacy Intelligence</span></div>
+    </header>
+
+    <section class="site">
+      <span class="eyebrow">CURRENT TAB</span>
+      <div id="url" class="url">Reading current tab…</div>
+    </section>
+
+    <button id="scan" class="primary">Check Privacy</button>
+
+    <section id="status" class="status hidden">
+      <div class="scoreRow">
+        <div><div id="score" class="score">—</div><div class="muted">privacy readiness</div></div>
+        <div id="risk" class="risk">—</div>
+      </div>
+      <div id="checks" class="checks"></div>
+    </section>
+
+    <div id="error" class="error hidden"></div>
+
+    <footer>
+      <button id="open" class="secondary">Open Full Analysis ↗</button>
+      <details>
+        <summary>Settings</summary>
+        <label>Backend URL<input id="backend" value="http://localhost:8000"></label>
+        <label>Dashboard URL<input id="dashboard" value="http://localhost:3000/nexus/dashboard"></label>
+        <button id="save" class="save">Save</button>
+      </details>
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+import type { HTMLAttributes, ReactNode } from "react";
+import { cn } from "@/lib/cn";
+
+export function Card({
+  className,
+  interactive,
+  ...rest
+}: HTMLAttributes<HTMLDivElement> & { interactive?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "rounded-lg border border-line bg-surface",
+        interactive &&
+          "transition-[box-shadow,border-color,transform] duration-base ease-standard hover:-translate-y-0.5 hover:border-line-strong hover:shadow-md",
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+export function CardHeader({
+  title,
+  description,
+  actions,
+  className,
+  icon,
+}: {
+  title: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  className?: string;
+  icon?: ReactNode;
+}) {
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-start justify-between gap-3 border-b border-line-subtle px-5 py-4",
+        className,
+      )}
+    >
+      <div className="flex min-w-0 items-start gap-3">
+        {icon ? <div className="mt-0.5 text-ink-tertiary">{icon}</div> : null}
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold tracking-tight text-ink">{title}</h3>
+          {description ? (
+            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{description}</p>
+          ) : null}
+        </div>
+      </div>
+      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+    </div>
+  );
+}
+
+export function CardBody({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return <div className={cn("px-5 py-4", className)} {...rest} />;
+}
+
+export function CardFooter({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn("border-t border-line-subtle px-5 py-3 text-xs text-ink-secondary", className)}
+      {...rest}
+    />
+  );
+}

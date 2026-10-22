@@ -1,0 +1,44 @@
+PRAGMA foreign_keys = ON;
+CREATE TABLE IF NOT EXISTS requirements (
+  id TEXT PRIMARY KEY,
+  framework_id TEXT NOT NULL,
+  reference TEXT NOT NULL,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  category TEXT NOT NULL,
+  source_type TEXT NOT NULL,
+  source_ref TEXT NOT NULL,
+  effective_status TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rules (
+  id TEXT PRIMARY KEY,
+  requirement_id TEXT NOT NULL REFERENCES requirements(id),
+  title TEXT NOT NULL,
+  rationale TEXT NOT NULL,
+  methods_json TEXT NOT NULL,
+  seed_result TEXT NOT NULL,
+  seed_confidence REAL NOT NULL,
+  evidence_ids_json TEXT NOT NULL,
+  evaluated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS evidence (
+  id TEXT PRIMARY KEY,
+  type TEXT NOT NULL,
+  title TEXT NOT NULL,
+  url TEXT NOT NULL,
+  captured_at TEXT NOT NULL,
+  assessment_id TEXT NOT NULL,
+  agent_id TEXT NOT NULL,
+  finding_ids_json TEXT NOT NULL,
+  confidence REAL NOT NULL,
+  hash TEXT NOT NULL,
+  excerpt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS assessment_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  assessment_id TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_rules_requirement ON rules(requirement_id);
+CREATE INDEX IF NOT EXISTS idx_evidence_assessment ON evidence(assessment_id);

@@ -1,0 +1,3 @@
+# DPDP Nexus Backend — Python 3.10+
+# Zero external pip dependencies required.
+# Backend relies exclusively on Python standard library (http.server, sqlite3, urllib, hashlib, etc.)

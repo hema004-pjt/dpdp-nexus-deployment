@@ -1,0 +1,33 @@
+services:
+  # Backend API Service
+  - type: web
+    name: dpdp-nexus-backend
+    env: python
+    plan: free
+    region: oregon
+    buildCommand: "pip --version"
+    startCommand: "python backend/server.py"
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: NEXUS_ALLOWED_ORIGINS
+        value: "*"
+      - key: NEXUS_AI_PROVIDER
+        value: "deterministic"
+
+  # Frontend Next.js Service
+  - type: web
+    name: dpdp-nexus-frontend
+    env: node
+    plan: free
+    region: oregon
+    buildCommand: "NODE_OPTIONS='--max-old-space-size=4096' npm install && npm run build"
+    startCommand: "npm run start"
+    envVars:
+      - key: NODE_ENV
+        value: "production"
+      - key: NEXT_PUBLIC_API_BASE_URL
+        fromService:
+          type: web
+          name: dpdp-nexus-backend
+          property: host

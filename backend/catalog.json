@@ -1,0 +1,828 @@
+{
+  "requirements": [
+    {
+      "id": "req_notice",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a75",
+      "title": "Clear notice before or at the time of collection",
+      "summary": "The framework addresses giving individuals clear information about what personal data is processed, for what purposes, and how to exercise rights and raise grievances.",
+      "category": "transparency",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_consent",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a76(1)-(8),(10)",
+      "title": "Free, specific, informed and unambiguous consent",
+      "summary": "Where processing relies on consent, the framework addresses consent being freely given, specific to stated purposes, informed, unconditional and signalled by clear affirmative action.",
+      "category": "consent",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_consent_withdraw",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a76(9)",
+      "title": "Withdrawal as easy as giving consent",
+      "summary": "The framework addresses the ability to withdraw consent, with the ease of withdrawal comparable to the ease of giving it.",
+      "category": "consent",
+      "effective_status": "Nov 13, 2026",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_purpose",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a7\u00a74-7",
+      "title": "Processing limited to the specified purpose",
+      "summary": "The framework addresses processing personal data for the purpose for which it was provided, rather than for undisclosed secondary purposes.",
+      "category": "transparency",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_minimisation",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a7\u00a74-5",
+      "title": "Collect only what the stated purpose needs",
+      "summary": "The framework addresses limiting collection to personal data necessary for the specified purpose.",
+      "category": "transparency",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_rights_access",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a711",
+      "title": "Access to a summary of personal data processed",
+      "summary": "The framework addresses an individual's ability to obtain information about the personal data being processed about them and the recipients it has been shared with.",
+      "category": "rights",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_rights_correction",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a712",
+      "title": "Correction, completion, updating and erasure",
+      "summary": "The framework addresses an individual's ability to request correction of inaccurate data and erasure where continued retention is not required.",
+      "category": "rights",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_retention",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a78(7)",
+      "title": "Erase when the purpose is no longer served",
+      "summary": "The framework addresses ceasing retention once the purpose is served and retention is not required for a legal reason.",
+      "category": "retention",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_security",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a78(5)",
+      "title": "Reasonable security safeguards",
+      "summary": "The framework addresses implementing reasonable security safeguards to prevent personal data breaches.",
+      "category": "security",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_children",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a79",
+      "title": "Additional care for children's data",
+      "summary": "The framework addresses obligations relating to processing children's data, including restrictions on tracking, behavioural monitoring and targeted advertising directed at children.",
+      "category": "children",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_grievance",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a713",
+      "title": "Accessible grievance redressal mechanism",
+      "summary": "The framework addresses providing an effective, published mechanism for individuals to raise grievances and receive a response.",
+      "category": "grievance",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_sharing",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a78(2)",
+      "title": "Accountability for onward processing",
+      "summary": "The framework addresses remaining accountable for personal data handled by processors and being transparent about recipients.",
+      "category": "third_parties",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_breach",
+      "framework_id": "fw_dpdp",
+      "reference": "DPDP Act \u00a78(6)",
+      "title": "Intimation in the event of a personal data breach",
+      "summary": "The framework addresses notifying the relevant authority and affected individuals in the event of a personal data breach.",
+      "category": "security",
+      "effective_status": "May 13, 2027",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    },
+    {
+      "id": "req_fairness",
+      "framework_id": "fw_nexus",
+      "reference": "Nexus research heuristic NX-IF-01",
+      "title": "Symmetric presentation of privacy choices",
+      "summary": "Nexus reference heuristic: equally consequential privacy choices should be presented with comparable prominence, effort and clarity.",
+      "category": "interface_fairness",
+      "effective_status": "research heuristic",
+      "source_type": "official",
+      "source_ref": "MeitY \u2014 Digital Personal Data Protection Act, 2023 / commencement notification"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule_notice_present",
+      "requirement_id": "req_notice",
+      "title": "A privacy notice is reachable from the entry page",
+      "rationale": "If information cannot be found from where collection begins, it cannot inform the decision being made.",
+      "methods": [
+        "dom",
+        "text"
+      ],
+      "result": "pass",
+      "confidence": 0.94,
+      "evidence_ids": [
+        "evd_006"
+      ],
+      "evaluated_at": "2026-07-27T18:26:00+05:30"
+    },
+    {
+      "id": "rule_notice_purposes_match",
+      "requirement_id": "req_notice",
+      "title": "Every observed data category has a stated purpose",
+      "rationale": "Collection without a published purpose leaves the individual unable to understand the processing.",
+      "methods": [
+        "dom",
+        "model"
+      ],
+      "result": "fail",
+      "confidence": 0.84,
+      "evidence_ids": [
+        "evd_005",
+        "evd_006"
+      ],
+      "evaluated_at": "2026-07-27T18:26:20+05:30"
+    },
+    {
+      "id": "rule_notice_freshness",
+      "requirement_id": "req_notice",
+      "title": "Notice is current relative to observed processing",
+      "rationale": "A notice older than the processing it describes is unlikely to be accurate.",
+      "methods": [
+        "heuristic"
+      ],
+      "result": "fail",
+      "confidence": 0.92,
+      "evidence_ids": [
+        "evd_025"
+      ],
+      "evaluated_at": "2026-07-27T18:26:40+05:30"
+    },
+    {
+      "id": "rule_consent_before_processing",
+      "requirement_id": "req_consent",
+      "title": "Non-essential processing waits for a consent signal",
+      "rationale": "Activity that begins before a choice is expressed makes the choice ineffective.",
+      "methods": [
+        "network",
+        "heuristic"
+      ],
+      "result": "fail",
+      "confidence": 0.93,
+      "evidence_ids": [
+        "evd_001",
+        "evd_002",
+        "evd_014"
+      ],
+      "evaluated_at": "2026-07-27T18:19:00+05:30"
+    },
+    {
+      "id": "rule_consent_granular",
+      "requirement_id": "req_consent",
+      "title": "Purposes can be accepted or declined independently",
+      "rationale": "Bundled purposes prevent specific consent and weaken the resulting record.",
+      "methods": [
+        "dom"
+      ],
+      "result": "fail",
+      "confidence": 0.86,
+      "evidence_ids": [
+        "evd_011"
+      ],
+      "evaluated_at": "2026-07-27T18:29:00+05:30"
+    },
+    {
+      "id": "rule_consent_not_preselected",
+      "requirement_id": "req_consent",
+      "title": "Optional choices are not pre-selected",
+      "rationale": "A pre-ticked option records agreement the individual never expressed.",
+      "methods": [
+        "dom"
+      ],
+      "result": "fail",
+      "confidence": 0.97,
+      "evidence_ids": [
+        "evd_013"
+      ],
+      "evaluated_at": "2026-07-27T18:22:00+05:30"
+    },
+    {
+      "id": "rule_withdraw_parity",
+      "requirement_id": "req_consent_withdraw",
+      "title": "A withdrawal path exists in-product",
+      "rationale": "If giving consent is one click and withdrawing requires correspondence, the paths are not comparable.",
+      "methods": [
+        "dom",
+        "text"
+      ],
+      "result": "fail",
+      "confidence": 0.79,
+      "evidence_ids": [
+        "evd_012"
+      ],
+      "evaluated_at": "2026-07-27T18:30:00+05:30"
+    },
+    {
+      "id": "rule_rights_access_path",
+      "requirement_id": "req_rights_access",
+      "title": "An access-related request path is discoverable",
+      "rationale": "Rights that cannot be found cannot be exercised.",
+      "methods": [
+        "dom"
+      ],
+      "result": "review",
+      "confidence": 0.66,
+      "evidence_ids": [
+        "evd_007"
+      ],
+      "evaluated_at": "2026-07-27T18:31:00+05:30"
+    },
+    {
+      "id": "rule_rights_correction_path",
+      "requirement_id": "req_rights_correction",
+      "title": "A correction request path is discoverable",
+      "rationale": "Editing one field is not the same as a correction mechanism for all held data.",
+      "methods": [
+        "dom"
+      ],
+      "result": "fail",
+      "confidence": 0.71,
+      "evidence_ids": [
+        "evd_007"
+      ],
+      "evaluated_at": "2026-07-27T18:31:20+05:30"
+    },
+    {
+      "id": "rule_retention_alignment",
+      "requirement_id": "req_retention",
+      "title": "Observed storage lifetimes match declared retention",
+      "rationale": "A declared period that observed behaviour contradicts is not a reliable statement.",
+      "methods": [
+        "network",
+        "model"
+      ],
+      "result": "fail",
+      "confidence": 0.9,
+      "evidence_ids": [
+        "evd_008",
+        "evd_009"
+      ],
+      "evaluated_at": "2026-07-27T18:33:00+05:30"
+    },
+    {
+      "id": "rule_retention_documented",
+      "requirement_id": "req_retention",
+      "title": "Every data category has a documented retention period",
+      "rationale": "Undocumented categories accumulate indefinitely by default.",
+      "methods": [
+        "model"
+      ],
+      "result": "insufficient_evidence",
+      "confidence": 0.61,
+      "evidence_ids": [
+        "evd_026"
+      ],
+      "evaluated_at": "2026-07-27T18:33:30+05:30"
+    },
+    {
+      "id": "rule_cookie_flags",
+      "requirement_id": "req_security",
+      "title": "Session cookies carry protective attributes",
+      "rationale": "Session identifiers are a route to the account and the data behind it.",
+      "methods": [
+        "network"
+      ],
+      "result": "fail",
+      "confidence": 0.95,
+      "evidence_ids": [
+        "evd_010"
+      ],
+      "evaluated_at": "2026-07-27T18:35:00+05:30"
+    },
+    {
+      "id": "rule_replay_masking",
+      "requirement_id": "req_security",
+      "title": "Session replay masks personal-data inputs",
+      "rationale": "Unmasked replay transmits typed personal data to a third party.",
+      "methods": [
+        "heuristic"
+      ],
+      "result": "fail",
+      "confidence": 0.87,
+      "evidence_ids": [
+        "evd_021"
+      ],
+      "evaluated_at": "2026-07-27T18:34:00+05:30"
+    },
+    {
+      "id": "rule_children_signal",
+      "requirement_id": "req_children",
+      "title": "Signals that the service may reach children are assessed",
+      "rationale": "Where a service may be reached by children, additional care is expected.",
+      "methods": [
+        "model"
+      ],
+      "result": "review",
+      "confidence": 0.54,
+      "evidence_ids": [
+        "evd_020"
+      ],
+      "evaluated_at": "2026-07-27T18:36:00+05:30"
+    },
+    {
+      "id": "rule_grievance_published",
+      "requirement_id": "req_grievance",
+      "title": "A grievance channel is published and reachable",
+      "rationale": "An unpublished channel cannot be used.",
+      "methods": [
+        "text"
+      ],
+      "result": "pass",
+      "confidence": 0.86,
+      "evidence_ids": [
+        "evd_016"
+      ],
+      "evaluated_at": "2026-07-27T18:37:00+05:30"
+    },
+    {
+      "id": "rule_grievance_timeframe",
+      "requirement_id": "req_grievance",
+      "title": "A response timeframe is stated for grievances",
+      "rationale": "Without a timeframe an individual cannot tell whether their grievance is progressing.",
+      "methods": [
+        "text"
+      ],
+      "result": "fail",
+      "confidence": 0.84,
+      "evidence_ids": [
+        "evd_016"
+      ],
+      "evaluated_at": "2026-07-27T18:37:20+05:30"
+    },
+    {
+      "id": "rule_sharing_disclosed",
+      "requirement_id": "req_sharing",
+      "title": "Observed recipients appear in the published recipients list",
+      "rationale": "An incomplete recipients list is a transparency gap even when the sharing is necessary.",
+      "methods": [
+        "network",
+        "model"
+      ],
+      "result": "fail",
+      "confidence": 0.81,
+      "evidence_ids": [
+        "evd_017",
+        "evd_018",
+        "evd_023"
+      ],
+      "evaluated_at": "2026-07-27T18:38:00+05:30"
+    },
+    {
+      "id": "rule_minimisation_fields",
+      "requirement_id": "req_minimisation",
+      "title": "No collected field is unnecessary for its stated purpose",
+      "rationale": "Fields collected without a need increase exposure with no benefit.",
+      "methods": [
+        "model"
+      ],
+      "result": "fail",
+      "confidence": 0.8,
+      "evidence_ids": [
+        "evd_024"
+      ],
+      "evaluated_at": "2026-07-27T18:25:00+05:30"
+    },
+    {
+      "id": "rule_fairness_symmetry",
+      "requirement_id": "req_fairness",
+      "title": "Accept and reject controls are presented symmetrically",
+      "rationale": "Prominence differences steer the decision.",
+      "methods": [
+        "dom",
+        "dom"
+      ],
+      "result": "fail",
+      "confidence": 0.88,
+      "evidence_ids": [
+        "evd_003",
+        "evd_004"
+      ],
+      "evaluated_at": "2026-07-27T18:21:00+05:30"
+    },
+    {
+      "id": "rule_fairness_no_repeat",
+      "requirement_id": "req_fairness",
+      "title": "A recorded rejection is not re-prompted within its window",
+      "rationale": "Repeated prompting after a decision pressures a change of answer.",
+      "methods": [
+        "heuristic"
+      ],
+      "result": "fail",
+      "confidence": 0.82,
+      "evidence_ids": [
+        "evd_022"
+      ],
+      "evaluated_at": "2026-07-27T18:23:00+05:30"
+    },
+    {
+      "id": "rule_breach_process",
+      "requirement_id": "req_breach",
+      "title": "A breach intimation process is documented",
+      "rationale": "Process must exist before it is needed.",
+      "methods": [
+        "heuristic"
+      ],
+      "result": "not_applicable",
+      "confidence": 0.5,
+      "evidence_ids": [],
+      "evaluated_at": "2026-07-27T18:39:00+05:30"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "evd_001",
+      "type": "network_observation",
+      "title": "Analytics collector request on first load",
+      "url": "https://www.anvayaretail.in/",
+      "agent_id": "third_party",
+      "finding_ids": [
+        "fnd_001"
+      ],
+      "confidence": 0.95,
+      "minute": 8,
+      "excerpt": "POST https://collect.metrikstack.io/v2/e \u2014 fired 340ms after navigationStart, before any consent interaction."
+    },
+    {
+      "id": "evd_002",
+      "type": "network_observation",
+      "title": "Advertising pixel request before consent",
+      "url": "https://shop.anvayaretail.in/",
+      "agent_id": "third_party",
+      "finding_ids": [
+        "fnd_001"
+      ],
+      "confidence": 0.92,
+      "minute": 8,
+      "excerpt": "GET https://px.adloomnetwork.com/p?id=\u2026 \u2014 no consent cookie present in request context."
+    },
+    {
+      "id": "evd_003",
+      "type": "screenshot",
+      "title": "Consent banner as first displayed",
+      "url": "https://www.anvayaretail.in/",
+      "agent_id": "ux",
+      "finding_ids": [
+        "fnd_002"
+      ],
+      "confidence": 0.9,
+      "minute": 10,
+      "excerpt": "Viewport capture 1440\u00d7900. Accept control 148\u00d744px filled; Reject rendered as 92\u00d728px text link."
+    },
+    {
+      "id": "evd_004",
+      "type": "agent_output",
+      "title": "Interface agent contrast and hit-area measurement",
+      "url": "https://www.anvayaretail.in/",
+      "agent_id": "ux",
+      "finding_ids": [
+        "fnd_002"
+      ],
+      "confidence": 0.87,
+      "minute": 11,
+      "excerpt": "accept.area=6512px\u00b2 reject.area=2576px\u00b2 ratio=0.40 \u00b7 accept.contrast=8.1:1 reject.contrast=3.2:1"
+    },
+    {
+      "id": "evd_005",
+      "type": "form",
+      "title": "Account creation form field inventory",
+      "url": "https://shop.anvayaretail.in/account/create",
+      "agent_id": "crawler",
+      "finding_ids": [
+        "fnd_003"
+      ],
+      "confidence": 0.94,
+      "minute": 12,
+      "excerpt": "input[name=phone] type=tel required \u2014 label 'Mobile number'; no aria-describedby purpose text."
+    },
+    {
+      "id": "evd_006",
+      "type": "policy_excerpt",
+      "title": "Notice section \u2014 information we collect",
+      "url": "https://www.anvayaretail.in/privacy-policy",
+      "agent_id": "notice",
+      "finding_ids": [
+        "fnd_003",
+        "fnd_013"
+      ],
+      "confidence": 0.82,
+      "minute": 14,
+      "excerpt": "\"We collect your name, email address and delivery address in order to fulfil your order\u2026\" \u2014 phone number is not referenced in this or any adjacent section."
+    },
+    {
+      "id": "evd_007",
+      "type": "page_snapshot",
+      "title": "Account area available actions",
+      "url": "https://shop.anvayaretail.in/account",
+      "agent_id": "rights",
+      "finding_ids": [
+        "fnd_004"
+      ],
+      "confidence": 0.71,
+      "minute": 15,
+      "excerpt": "Actions present: edit address, change password, order history. No correction, access or erasure entry point detected."
+    },
+    {
+      "id": "evd_008",
+      "type": "network_observation",
+      "title": "Analytics cookie Set-Cookie header",
+      "url": "https://www.anvayaretail.in/",
+      "agent_id": "retention",
+      "finding_ids": [
+        "fnd_005"
+      ],
+      "confidence": 0.96,
+      "minute": 16,
+      "excerpt": "Set-Cookie: _mk_id=\u2026; Max-Age=63072000; Path=/; SameSite=Lax  (24 months)"
+    },
+    {
+      "id": "evd_009",
+      "type": "policy_excerpt",
+      "title": "Notice section \u2014 how long we keep data",
+      "url": "https://www.anvayaretail.in/privacy-policy",
+      "agent_id": "retention",
+      "finding_ids": [
+        "fnd_005"
+      ],
+      "confidence": 0.85,
+      "minute": 16,
+      "excerpt": "\"Analytics information is retained for a period of six months from collection.\""
+    },
+    {
+      "id": "evd_010",
+      "type": "network_observation",
+      "title": "Session cookie attributes on care subdomain",
+      "url": "https://care.anvayaretail.in/",
+      "agent_id": "security",
+      "finding_ids": [
+        "fnd_006"
+      ],
+      "confidence": 0.97,
+      "minute": 18,
+      "excerpt": "Set-Cookie: care_sid=\u2026; HttpOnly; Path=/  \u2014 Secure absent; SameSite absent."
+    },
+    {
+      "id": "evd_011",
+      "type": "consent_observation",
+      "title": "Consent preference panel structure",
+      "url": "https://www.anvayaretail.in/",
+      "agent_id": "consent",
+      "finding_ids": [
+        "fnd_007"
+      ],
+      "confidence": 0.89,
+      "minute": 19,
+      "excerpt": "Categories exposed: Essential (locked), Optional (single toggle covering analytics, marketing, personalisation)."
+    },
+    {
+      "id": "evd_012",
+      "type": "policy_excerpt",
+      "title": "Notice section \u2014 withdrawing consent",
+      "url": "https://www.anvayaretail.in/privacy-policy",
+      "agent_id": "consent",
+      "finding_ids": [
+        "fnd_008"
+      ],
+      "confidence": 0.8,
+      "minute": 19,
+      "excerpt": "\"To withdraw your consent, please write to support@anvayaretail.in.\""
+    },
+    {
+      "id": "evd_013",
+      "type": "screenshot",
+      "title": "Checkout marketing checkbox default state",
+      "url": "https://shop.anvayaretail.in/checkout",
+      "agent_id": "ux",
+      "finding_ids": [
+        "fnd_009"
+      ],
+      "confidence": 0.98,
+      "minute": 20,
+      "excerpt": "input[type=checkbox][name=marketing_optin] checked=true on initial render."
+    },
+    {
+      "id": "evd_014",
+      "type": "network_observation",
+      "title": "Session-replay script load before consent",
+      "url": "https://shop.anvayaretail.in/checkout",
+      "agent_id": "third_party",
+      "finding_ids": [
+        "fnd_001"
+      ],
+      "confidence": 0.91,
+      "minute": 20,
+      "excerpt": "GET https://cdn.replaykit.co/rk.js \u2014 loaded in document head, no consent gate observed."
+    },
+    {
+      "id": "evd_015",
+      "type": "page_snapshot",
+      "title": "Geolocation prompt trigger on store locator",
+      "url": "https://www.anvayaretail.in/stores",
+      "agent_id": "notice",
+      "finding_ids": [
+        "fnd_010"
+      ],
+      "confidence": 0.74,
+      "minute": 21,
+      "excerpt": "navigator.geolocation.getCurrentPosition invoked from DOMContentLoaded handler, not from a user gesture."
+    },
+    {
+      "id": "evd_016",
+      "type": "policy_excerpt",
+      "title": "Notice footer \u2014 grievance contact",
+      "url": "https://www.anvayaretail.in/privacy-policy",
+      "agent_id": "grievance",
+      "finding_ids": [
+        "fnd_011"
+      ],
+      "confidence": 0.86,
+      "minute": 22,
+      "excerpt": "\"Grievances may be addressed to grievance@anvayaretail.in.\" \u2014 no acknowledgement or resolution window stated."
+    },
+    {
+      "id": "evd_017",
+      "type": "network_observation",
+      "title": "Advertising payload contents at checkout",
+      "url": "https://shop.anvayaretail.in/checkout",
+      "agent_id": "third_party",
+      "finding_ids": [
+        "fnd_012"
+      ],
+      "confidence": 0.83,
+      "minute": 23,
+      "excerpt": "POST body includes em_h=<sha256>, items=[SKU-4471,SKU-2210], value=4899"
+    },
+    {
+      "id": "evd_018",
+      "type": "rule_evaluation",
+      "title": "Sharing rule evaluation result",
+      "url": "https://shop.anvayaretail.in/checkout",
+      "agent_id": "third_party",
+      "finding_ids": [
+        "fnd_012"
+      ],
+      "confidence": 0.81,
+      "minute": 23,
+      "excerpt": "rule_sharing_disclosed \u2192 fail \u00b7 recipient host not present in notice recipients list."
+    },
+    {
+      "id": "evd_019",
+      "type": "agent_output",
+      "title": "Notice readability measurement",
+      "url": "https://www.anvayaretail.in/privacy-policy",
+      "agent_id": "notice",
+      "finding_ids": [
+        "fnd_013"
+      ],
+      "confidence": 0.68,
+      "minute": 24,
+      "excerpt": "sentences=214 avg_words_per_sentence=31.4 passive_ratio=0.29 estimated_grade=15.8"
+    },
+    {
+      "id": "evd_020",
+      "type": "screenshot",
+      "title": "Gaming category landing page",
+      "url": "https://shop.anvayaretail.in/c/gaming",
+      "agent_id": "children",
+      "finding_ids": [
+        "fnd_014"
+      ],
+      "confidence": 0.55,
+      "minute": 25,
+      "excerpt": "Youth-oriented illustration style and copy; no age declaration, age gate or parental notice present."
+    },
+    {
+      "id": "evd_021",
+      "type": "agent_output",
+      "title": "Replay masking configuration probe",
+      "url": "https://shop.anvayaretail.in/checkout",
+      "agent_id": "security",
+      "finding_ids": [
+        "fnd_015"
+      ],
+      "confidence": 0.85,
+      "minute": 26,
+      "excerpt": "rk.config.maskAllInputs=false \u00b7 maskTextSelector=null \u00b7 checkout route not in blocklist."
+    },
+    {
+      "id": "evd_022",
+      "type": "consent_observation",
+      "title": "Banner re-display after rejection",
+      "url": "https://www.anvayaretail.in/",
+      "agent_id": "ux",
+      "finding_ids": [
+        "fnd_016"
+      ],
+      "confidence": 0.84,
+      "minute": 27,
+      "excerpt": "Reject recorded at t0. Banner re-rendered on 4 of 4 subsequent navigations in the same session."
+    },
+    {
+      "id": "evd_023",
+      "type": "network_observation",
+      "title": "Logistics partner endpoint at order confirmation",
+      "url": "https://shop.anvayaretail.in/order/confirm",
+      "agent_id": "third_party",
+      "finding_ids": [
+        "fnd_017"
+      ],
+      "confidence": 0.78,
+      "minute": 28,
+      "excerpt": "POST https://api.gatiexpress-demo.in/v1/shipments \u2014 body includes address_line1, city, pincode, phone.\" , reviewedBy: \"Divya Prasad"
+    },
+    {
+      "id": "evd_024",
+      "type": "form",
+      "title": "Newsletter form fields",
+      "url": "https://www.anvayaretail.in/newsletter",
+      "agent_id": "notice",
+      "finding_ids": [
+        "fnd_018"
+      ],
+      "confidence": 0.88,
+      "minute": 29,
+      "excerpt": "input[name=email] required \u00b7 input[name=dob] type=date required \u00b7 no purpose text adjacent to dob.\", reviewedBy: \"Meera Raghavan"
+    },
+    {
+      "id": "evd_025",
+      "type": "policy_excerpt",
+      "title": "Notice last-updated stamp",
+      "url": "https://www.anvayaretail.in/privacy-policy",
+      "agent_id": "notice",
+      "finding_ids": [
+        "fnd_019"
+      ],
+      "confidence": 0.93,
+      "minute": 30,
+      "excerpt": "\"Last updated: 12 May 2025\" \u2014 3 vendors observed in this assessment were introduced after that date."
+    },
+    {
+      "id": "evd_026",
+      "type": "page_snapshot",
+      "title": "Support centre data statements",
+      "url": "https://care.anvayaretail.in/",
+      "agent_id": "retention",
+      "finding_ids": [
+        "fnd_020"
+      ],
+      "confidence": 0.62,
+      "minute": 31,
+      "excerpt": "No retention statement located for ticket transcripts or attachments on the support domain."
+    }
+  ]
+}

@@ -1,0 +1,843 @@
+#!/usr/bin/env python3
+"""DPDP Nexus Phase 3 local API.
+
+Evidence-driven website privacy readiness assessment.
+- stdlib + SQLite only
+- public HTTP(S) targets
+- same-origin crawl with privacy-page prioritisation
+- deterministic, evidence-bounded rule evaluation
+- unique assessment history
+- browser-extension compatible CORS API
+
+This is a research/readiness tool, not legal certification.
+"""
+from __future__ import annotations
+
+import hashlib
+import ipaddress
+import json
+import os
+import re
+import socket
+import sqlite3
+import uuid
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urljoin, urlparse
+from urllib.request import Request, urlopen, build_opener, HTTPRedirectHandler
+from urllib.error import HTTPError, URLError
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+DB = ROOT / "nexus_review2.sqlite3"
+CATALOG = ROOT / "catalog.json"
+MAX_PAGES = int(os.getenv("NEXUS_MAX_PAGES", "10"))
+PORT = int(os.getenv("PORT", "8000"))
+HOST = os.getenv("HOST", "0.0.0.0")
+USER_AGENT = "DPDP-Nexus-Research-Crawler/2.0"
+MAX_RESPONSE_BYTES = int(os.getenv("NEXUS_MAX_RESPONSE_BYTES", "800000"))
+MAX_REDIRECTS = int(os.getenv("NEXUS_MAX_REDIRECTS", "5"))
+ALLOWED_ORIGINS = {origin.strip() for origin in os.getenv("NEXUS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",") if origin.strip()}
+
+RESULT_SCORE = {
+    "pass": 100,
+    "review": 55,
+    "fail": 15,
+    "insufficient_evidence": 35,
+    "not_applicable": 100,
+}
+
+
+class PageParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.links: list[str] = []
+        self.forms = 0
+        self.inputs: list[dict] = []
+        self.text_parts: list[str] = []
+        self.title_parts: list[str] = []
+        self._script = 0
+        self._style = 0
+        self._title = False
+
+    def handle_starttag(self, tag: str, attrs) -> None:
+        a = dict(attrs)
+        if tag == "a" and a.get("href"):
+            self.links.append(a["href"])
+        if tag == "form":
+            self.forms += 1
+        if tag in ("input", "textarea", "select"):
+            self.inputs.append(
+                {"tag": tag, "type": a.get("type", "text"), "name": a.get("name", "")}
+            )
+        if tag == "script":
+            self._script += 1
+        if tag == "style":
+            self._style += 1
+        if tag == "title":
+            self._title = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script":
+            self._script = max(0, self._script - 1)
+        if tag == "style":
+            self._style = max(0, self._style - 1)
+        if tag == "title":
+            self._title = False
+
+    def handle_data(self, data: str) -> None:
+        if self._script or self._style:
+            return
+        clean = " ".join(data.split())
+        if not clean:
+            return
+        self.text_parts.append(clean)
+        if self._title:
+            self.title_parts.append(clean)
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def db() -> sqlite3.Connection:
+    con = sqlite3.connect(DB, timeout=15)
+    con.row_factory = sqlite3.Row
+    con.execute("PRAGMA foreign_keys = ON")
+    con.execute("PRAGMA journal_mode = WAL")
+    return con
+
+
+def init_db() -> None:
+    con = db()
+    con.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
+    catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+    for r in catalog["requirements"]:
+        con.execute(
+            """INSERT OR IGNORE INTO requirements
+            (id, framework_id, reference, title, summary, category, source_type, source_ref, effective_status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                r["id"], r["framework_id"], r["reference"], r["title"], r["summary"],
+                r["category"], r.get("source_type", "project_theme"),
+                r.get("source_ref", "DPDP Act 2023 / project catalogue"),
+                r.get("effective_status", "research_scope"),
+            ),
+        )
+    for r in catalog["rules"]:
+        con.execute(
+            """INSERT OR IGNORE INTO rules
+            (id, requirement_id, title, rationale, methods_json, seed_result, seed_confidence, evidence_ids_json, evaluated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                r["id"], r["requirement_id"], r["title"], r["rationale"],
+                json.dumps(r["methods"]), r["result"], r["confidence"],
+                json.dumps(r["evidence_ids"]), r["evaluated_at"],
+            ),
+        )
+    # Keep the original research/demo evidence available for reproducibility,
+    # but live scans get their own assessment_id and never silently mix with it.
+    for e in catalog["evidence"]:
+        captured = f"2026-07-27T18:{e['minute']:02d}:00+05:30"
+        digest = hashlib.sha256(e["id"].encode()).hexdigest()
+        con.execute(
+            """INSERT OR IGNORE INTO evidence
+            (id, type, title, url, captured_at, assessment_id, agent_id, finding_ids_json, confidence, hash, excerpt)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                e["id"], e["type"], e["title"], e["url"], captured,
+                "assessment_demo_001", e["agent_id"], json.dumps(e["finding_ids"]),
+                e["confidence"], "sha256:" + digest, e["excerpt"],
+            ),
+        )
+    con.commit()
+    con.close()
+
+
+def public_host(host: str) -> None:
+    if not host:
+        raise ValueError("A hostname is required.")
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except socket.gaierror as exc:
+        raise ValueError(f"The website could not be resolved: {host}") from exc
+    for item in infos:
+        addr = ipaddress.ip_address(item[4][0])
+        if (
+            addr.is_private
+            or addr.is_loopback
+            or addr.is_link_local
+            or addr.is_reserved
+            or addr.is_multicast
+            or addr.is_unspecified
+        ):
+            raise ValueError("Private or local network targets are not allowed.")
+
+
+def validate_target(url: str) -> str:
+    url = url.strip()
+    if not re.match(r"^https?://", url, re.I):
+        url = "https://" + url
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise ValueError("Enter a valid public http(s) URL.")
+    if parsed.username or parsed.password:
+        raise ValueError("Credentials in website URLs are not supported.")
+    expected_port = 443 if parsed.scheme.lower() == "https" else 80
+    if parsed.port not in (None, expected_port):
+        raise ValueError("Only the standard port for the selected HTTP/HTTPS scheme is allowed.")
+    public_host(parsed.hostname.lower())
+    return parsed.geturl()
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    """Disable urllib's automatic redirects so each destination is validated first."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def fetch_page(url: str, timeout: int = 12) -> dict:
+    current = validate_target(url)
+    opener = build_opener(_NoRedirect())
+    for redirect_count in range(MAX_REDIRECTS + 1):
+        req = Request(current, headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml"})
+        try:
+            response = opener.open(req, timeout=timeout)
+        except HTTPError as exc:
+            if exc.code in (301, 302, 303, 307, 308):
+                location = exc.headers.get("Location")
+                exc.close()
+                if not location:
+                    raise ValueError("The website returned a redirect without a destination.")
+                if redirect_count >= MAX_REDIRECTS:
+                    raise ValueError("The website exceeded the allowed redirect limit.")
+                # validate_target checks scheme, port, credentials and resolves every redirect host.
+                current = validate_target(urljoin(current, location))
+                continue
+            raise ValueError(f"The website returned HTTP {exc.code}.") from exc
+        except (URLError, TimeoutError, OSError) as exc:
+            raise ValueError("The website could not be reached or timed out.") from exc
+
+        with response:
+            final = response.geturl()
+            final_parsed = urlparse(final)
+            if final_parsed.hostname:
+                public_host(final_parsed.hostname.lower())
+            content_type = response.headers.get("Content-Type", "")
+            if "text/html" not in content_type.lower():
+                return {
+                    "url": final, "status": response.status, "content_type": content_type,
+                    "text": "", "links": [], "forms": 0, "inputs": [], "title": "",
+                }
+            raw = response.read(MAX_RESPONSE_BYTES)
+            encoding = response.headers.get_content_charset() or "utf-8"
+            html = raw.decode(encoding, errors="replace")
+            parser = PageParser()
+            parser.feed(html)
+            return {
+                "url": final,
+                "status": response.status,
+                "content_type": content_type,
+                "text": " ".join(parser.text_parts),
+                "links": parser.links,
+                "forms": parser.forms,
+                "inputs": parser.inputs,
+                "title": " ".join(parser.title_parts).strip(),
+            }
+    raise ValueError("The website exceeded the allowed redirect limit.")
+
+
+def crawl_site(start_url: str, max_pages: int = MAX_PAGES) -> dict:
+    start_url = validate_target(start_url)
+    base = urlparse(start_url)
+    queue = [start_url]
+    seen: set[str] = set()
+    pages: list[dict] = []
+    errors: list[dict] = []
+    priority_terms = (
+        "privacy", "policy", "cookie", "consent", "data", "legal",
+        "terms", "grievance", "contact", "security", "rights",
+    )
+
+    while queue and len(pages) < max_pages:
+        url = queue.pop(0)
+        if url in seen:
+            continue
+        seen.add(url)
+        try:
+            page = fetch_page(url)
+            pages.append(page)
+            for href in page["links"]:
+                absolute = urljoin(page["url"], href).split("#")[0]
+                parsed = urlparse(absolute)
+                if parsed.scheme not in ("http", "https") or parsed.hostname != base.hostname:
+                    continue
+                if absolute in seen or absolute in queue:
+                    continue
+                path = (parsed.path + " " + parsed.query).lower()
+                priority = sum(term in path for term in priority_terms)
+                if priority:
+                    queue.insert(0, absolute)
+                else:
+                    queue.append(absolute)
+        except Exception as exc:
+            errors.append({"url": url, "error": str(exc)})
+
+    return {
+        "start_url": start_url,
+        "pages": pages,
+        "errors": errors,
+        "text": " ".join(p["text"] for p in pages),
+    }
+
+
+EVIDENCE_PATTERNS = [
+    ("notice", "Privacy notice / policy evidence", r"privacy policy|privacy notice|personal data|personal information"),
+    ("consent", "Consent evidence", r"consent|agree|accept|permission|cookie preferences|manage choices"),
+    ("withdrawal", "Withdrawal / preference evidence", r"withdraw|manage preferences|privacy settings|cookie settings|opt out"),
+    ("retention", "Retention / deletion evidence", r"retain|retention|stored for|delete your data|erasure|delete personal"),
+    ("rights", "Data rights evidence", r"access your data|correct|delete|erase|data rights|right to"),
+    ("children", "Children / age evidence", r"children|child|under 18|under 13|age"),
+    ("grievance", "Grievance / complaint evidence", r"grievance|complaint|privacy@|dpo@|contact us"),
+    ("sharing", "Third-party / sharing evidence", r"third parties|service providers|vendors|share your information|partners"),
+    ("security", "Security safeguard evidence", r"security|encryption|safeguards|protect your information"),
+    ("breach", "Breach notification evidence", r"breach|security incident|notify.*incident|notification"),
+    ("purpose", "Purpose limitation evidence", r"purpose|why we collect|how we use|use your information"),
+    ("minimisation", "Data minimisation evidence", r"only collect|minimum|necessary information|data minimisation"),
+]
+
+
+def insert_live_evidence(con: sqlite3.Connection, crawl: dict, assessment_id: str) -> list[str]:
+    ids: list[str] = []
+    captured = now_iso()
+    combined = crawl["text"]
+
+    for kind, title, pattern in EVIDENCE_PATTERNS:
+        match = re.search(pattern, combined, re.I)
+        if not match:
+            continue
+        start = max(0, match.start() - 220)
+        end = min(len(combined), match.end() + 420)
+        excerpt = combined[start:end].strip()
+        source_page = next(
+            (p["url"] for p in crawl["pages"] if re.search(pattern, p["text"], re.I)),
+            crawl["start_url"],
+        )
+        eid = "WEB-" + hashlib.sha1(
+            f"{assessment_id}:{kind}:{source_page}:{excerpt}".encode()
+        ).hexdigest()[:12].upper()
+        digest = hashlib.sha256(excerpt.encode()).hexdigest()
+        con.execute(
+            """INSERT INTO evidence
+            (id, type, title, url, captured_at, assessment_id, agent_id, finding_ids_json, confidence, hash, excerpt)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                eid, "web_" + kind, title, source_page, captured, assessment_id,
+                "crawler", json.dumps([]), 0.72, "sha256:" + digest, excerpt,
+            ),
+        )
+        ids.append(eid)
+
+    for page in crawl["pages"]:
+        excerpt = (page["text"][:1000] or "No readable text")
+        eid = "PAGE-" + hashlib.sha1(
+            f"{assessment_id}:{page['url']}".encode()
+        ).hexdigest()[:12].upper()
+        digest = hashlib.sha256(excerpt.encode()).hexdigest()
+        con.execute(
+            """INSERT INTO evidence
+            (id, type, title, url, captured_at, assessment_id, agent_id, finding_ids_json, confidence, hash, excerpt)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                eid, "web_page", "Crawled public page", page["url"], captured,
+                assessment_id, "crawler", json.dumps([]),
+                0.90 if page["status"] == 200 else 0.50,
+                "sha256:" + digest, excerpt,
+            ),
+        )
+        ids.append(eid)
+    return ids
+
+
+def evidence_rows(con: sqlite3.Connection, ids: list[str]) -> list[sqlite3.Row]:
+    if not ids:
+        return []
+    marks = ",".join("?" for _ in ids)
+    return con.execute(
+        f"SELECT * FROM evidence WHERE id IN ({marks}) ORDER BY captured_at DESC",
+        ids,
+    ).fetchall()
+
+
+def requirement_evidence(con: sqlite3.Connection, assessment_id: str, category: str, rule_id: str) -> list[sqlite3.Row]:
+    type_map = {
+        "transparency": ("web_notice", "web_purpose", "web_minimisation"),
+        "consent": ("web_consent",),
+        "rights": ("web_rights",),
+        "retention": ("web_retention",),
+        "security": ("web_security", "web_breach"),
+        "children": ("web_children",),
+        "grievance": ("web_grievance",),
+        "third_parties": ("web_sharing",),
+        "interface_fairness": ("web_consent",),
+    }
+    types = type_map.get(category, ())
+    if rule_id == "rule_breach_process":
+        types = ("web_breach",)
+    if types:
+        placeholders = ",".join("?" for _ in types)
+        return con.execute(
+            f"SELECT * FROM evidence WHERE assessment_id=? AND type IN ({placeholders}) ORDER BY captured_at DESC",
+            (assessment_id, *types),
+        ).fetchall()
+    return []
+
+
+def evaluate(rule: dict, evidence: list[sqlite3.Row], live: bool) -> tuple[str, float]:
+    text = " ".join((e["excerpt"] or "").lower() for e in evidence)
+    rid = rule["id"]
+
+    if rid == "rule_breach_process":
+        if not live:
+            return "not_applicable", 1.0
+        if not evidence:
+            return "insufficient_evidence", 0.0
+
+    if not evidence:
+        return "insufficient_evidence", 0.0
+
+    if live:
+        checks = {
+            "rule_notice_present": "pass" if "privacy" in text else "review",
+            "rule_notice_purposes_match": "pass" if ("purpose" in text or "how we use" in text) else "review",
+            "rule_notice_freshness": "pass" if ("updated" in text or "effective" in text or "last updated" in text) else "review",
+            "rule_consent_before_processing": "pass" if any(x in text for x in ("consent", "agree", "accept")) else "review",
+            "rule_consent_granular": "pass" if any(x in text for x in ("preferences", "manage choices", "necessary cookies")) else "review",
+            "rule_consent_not_preselected": "review",
+            "rule_withdraw_parity": "pass" if any(x in text for x in ("withdraw", "opt out", "manage preferences", "privacy settings")) else "review",
+            "rule_rights_access_path": "pass" if any(x in text for x in ("access your data", "right to access", "data rights")) else "review",
+            "rule_rights_correction_path": "pass" if "correct" in text and ("data" in text or "information" in text) else "review",
+            "rule_retention_alignment": "pass" if any(x in text for x in ("retain", "retention", "delete")) else "review",
+            "rule_retention_documented": "pass" if any(x in text for x in ("retention", "retain")) else "insufficient_evidence",
+            "rule_cookie_flags": "review",
+            "rule_replay_masking": "review",
+            "rule_children_signal": "pass" if any(x in text for x in ("children", "under 18", "age")) else "review",
+            "rule_grievance_published": "pass" if any(x in text for x in ("grievance", "complaint", "privacy@", "dpo@")) else "review",
+            "rule_grievance_timeframe": "pass" if "days" in text and any(x in text for x in ("complaint", "grievance")) else "review",
+            "rule_sharing_disclosed": "pass" if any(x in text for x in ("third parties", "service providers", "share your information")) else "review",
+            "rule_minimisation_fields": "review",
+            "rule_fairness_symmetry": "review",
+            "rule_fairness_no_repeat": "review",
+            "rule_breach_process": "pass" if "breach" in text and any(x in text for x in ("notify", "notification", "incident")) else "review",
+        }
+        result = checks.get(rid, "review")
+    else:
+        # The demo catalogue retains the Review 1 evidence and deterministic
+        # outcomes used for reproducible local demonstrations.
+        demo_checks = {
+            "rule_notice_present": "pass" if "privacy" in text else "fail",
+            "rule_notice_purposes_match": "fail" if "phone number is not referenced" in text else "review",
+            "rule_notice_freshness": "fail" if "introduced after that date" in text else "pass",
+            "rule_consent_before_processing": "fail" if ("before any consent" in text or "loaded in document head" in text) else "pass",
+            "rule_consent_granular": "fail" if "single toggle" in text else "pass",
+            "rule_consent_not_preselected": "fail" if "checked=true" in text else "pass",
+            "rule_withdraw_parity": "fail" if "email" in text else "pass",
+            "rule_rights_access_path": "review" if "no correction, access or erasure" in text else "pass",
+            "rule_rights_correction_path": "fail" if "no correction" in text else "pass",
+            "rule_retention_alignment": "fail" if "24 months" in text and "six months" in text else "pass",
+            "rule_retention_documented": "insufficient_evidence" if "no retention statement" in text else "pass",
+            "rule_cookie_flags": "fail" if "secure absent" in text else "pass",
+            "rule_replay_masking": "fail" if "maskallinputs=false" in text else "pass",
+            "rule_children_signal": "review" if "no age declaration" in text else "pass",
+            "rule_grievance_published": "pass" if "grievance@" in text else "fail",
+            "rule_grievance_timeframe": "fail" if "no acknowledgement" in text else "pass",
+            "rule_sharing_disclosed": "fail" if "not present in notice" in text else "pass",
+            "rule_minimisation_fields": "fail" if "dob" in text and "no purpose" in text else "pass",
+            "rule_fairness_symmetry": "fail" if "ratio=0.40" in text else "pass",
+            "rule_fairness_no_repeat": "fail" if "4 of 4" in text else "pass",
+            "rule_breach_process": "not_applicable",
+        }
+        result = demo_checks.get(rid, rule.get("seed_result", "review"))
+
+    confidence = (
+        round(sum(float(e["confidence"]) for e in evidence) / len(evidence), 2)
+        if evidence else 0.0
+    )
+    return result, confidence
+
+
+def result_from_score(score: int) -> str:
+    if score >= 90:
+        return "pass"
+    if score >= 70:
+        return "review"
+    if score >= 25:
+        return "insufficient_evidence"
+    return "fail"
+
+
+def make_assessment(target_url: str | None, assessment_id: str | None = None, persist: bool = True) -> dict:
+    con = db()
+    live = bool(target_url)
+    if live:
+        crawl = crawl_site(target_url)
+        if not crawl.get("pages"):
+            errors = crawl.get("errors") or []
+            reason = errors[0].get("error") if errors else "No public HTML pages could be inspected."
+            con.close()
+            raise RuntimeError(f"The scan did not inspect any pages. {reason}")
+        assessment_id = assessment_id or f"assessment_{uuid.uuid4().hex[:12]}"
+        evidence_ids = insert_live_evidence(con, crawl, assessment_id)
+        target = {
+            "url": crawl["start_url"],
+            "pagesScanned": len(crawl["pages"]),
+            "crawlErrors": crawl["errors"],
+            "evidenceIds": evidence_ids,
+            "mode": "live_web_crawl",
+        }
+    else:
+        assessment_id = assessment_id or "assessment_demo_001"
+        target = {
+            "url": "https://demo.local/anvaya-retail",
+            "pagesScanned": 0,
+            "crawlErrors": [],
+            "evidenceIds": [],
+            "mode": "research_demo",
+        }
+
+    requirements = con.execute("SELECT * FROM requirements ORDER BY rowid").fetchall()
+    rules = con.execute("SELECT * FROM rules ORDER BY rowid").fetchall()
+
+    traces = []
+    for row in rules:
+        rule = dict(row)
+        if live:
+            ev = requirement_evidence(con, assessment_id, next(
+                (r["category"] for r in requirements if r["id"] == row["requirement_id"]), "transparency"
+            ), row["id"])
+            ids = [e["id"] for e in ev]
+        else:
+            ids = json.loads(row["evidence_ids_json"])
+            ev = evidence_rows(con, ids)
+        result, confidence = evaluate(rule, ev, live)
+        methods = json.loads(row["methods_json"])
+        requirement_row = next((r for r in requirements if r["id"] == row["requirement_id"]), None)
+        requirement_obj = ({
+            "id": requirement_row["id"],
+            "frameworkId": requirement_row["framework_id"],
+            "reference": requirement_row["reference"],
+            "title": requirement_row["title"],
+            "summary": requirement_row["summary"],
+            "category": requirement_row["category"],
+            "sourceType": requirement_row["source_type"],
+            "sourceRef": requirement_row["source_ref"],
+            "effectiveStatus": requirement_row["effective_status"],
+        } if requirement_row else {})
+        traces.append({
+            "rule": {
+                "id": row["id"],
+                "requirementId": row["requirement_id"],
+                "title": row["title"],
+                "rationale": row["rationale"],
+                "tests": [{
+                    "id": "t1",
+                    "description": "Evidence-bounded rule test",
+                    "method": methods[0] if methods else "heuristic",
+                    "expectation": "Observable evidence supports the rule; otherwise review or insufficient evidence is returned.",
+                }],
+                "result": result,
+                "confidence": confidence,
+                "evidenceIds": ids,
+                "evaluatedAt": now_iso(),
+            },
+            "requirement": requirement_obj,
+            "result": result,
+            "score": RESULT_SCORE[result],
+            "evidenceCount": len(ev),
+            "method": " + ".join(methods),
+            "rationale": row["rationale"],
+        })
+
+    req_assess = []
+    for req in requirements:
+        req_rules = [t for t in traces if t["rule"]["requirementId"] == req["id"]]
+        applicable = [t for t in req_rules if t["result"] != "not_applicable"]
+        score = round(sum(t["score"] for t in applicable) / len(applicable)) if applicable else 100
+        requirement_obj = {
+            "id": req["id"],
+            "frameworkId": req["framework_id"],
+            "reference": req["reference"],
+            "title": req["title"],
+            "summary": req["summary"],
+            "category": req["category"],
+            "effectiveStatus": req["effective_status"],
+        }
+        req_assess.append({
+            "requirement": requirement_obj,
+            **requirement_obj,
+            "score": score,
+            "result": result_from_score(score),
+            "rules": req_rules,
+        })
+
+    applicable = [t for t in traces if t["result"] != "not_applicable"]
+    score = round(sum(t["score"] for t in applicable) / len(applicable)) if applicable else 0
+    evidence_coverage = round(
+        sum(1 for t in applicable if t["evidenceCount"] > 0) / max(1, len(applicable)) * 100
+    )
+    confidence = round(
+        sum(t["rule"]["confidence"] for t in applicable) / max(1, len(applicable)), 2
+    )
+    band = "low" if score >= 80 else "moderate" if score >= 60 else "high" if score >= 40 else "critical"
+
+    findings = []
+    for trace in traces:
+        if trace["result"] in ("fail", "review"):
+            findings.append({
+                "id": "finding-" + trace["rule"]["id"],
+                "title": trace["rule"]["title"],
+                "severity": "high" if trace["result"] == "fail" else "medium",
+                "confidence": trace["rule"]["confidence"],
+                "suggestedRemediation": "Review the linked evidence and document a remediation decision. This is an automated risk indicator, not a legal determination.",
+                "evidenceIds": trace["rule"]["evidenceIds"],
+            })
+
+    # Persist evidence-to-finding links so the evidence explorer can trace both directions.
+    evidence_findings: dict[str, list[str]] = {}
+    for finding in findings:
+        for evidence_id in finding["evidenceIds"]:
+            evidence_findings.setdefault(evidence_id, []).append(finding["id"])
+    for evidence_id, finding_ids in evidence_findings.items():
+        con.execute(
+            "UPDATE evidence SET finding_ids_json=? WHERE id=? AND assessment_id=?",
+            (json.dumps(sorted(set(finding_ids))), evidence_id, assessment_id),
+        )
+
+    lookup = {t["rule"]["id"]: t["score"] for t in traces}
+    consent_scores = {
+        "specificity": lookup.get("rule_notice_purposes_match", 55),
+        "informedness": lookup.get("rule_notice_present", 55),
+        "freely_given": lookup.get("rule_consent_before_processing", 55),
+        "affirmative_action": lookup.get("rule_consent_not_preselected", 55),
+        "granularity": lookup.get("rule_consent_granular", 55),
+        "withdrawal": lookup.get("rule_withdraw_parity", 55),
+    }
+    labels = {
+        "specificity": "Specificity",
+        "informedness": "Informedness",
+        "freely_given": "Freely given",
+        "affirmative_action": "Affirmative action",
+        "granularity": "Granularity",
+        "withdrawal": "Withdrawal",
+    }
+    consent = {
+        "overall": round(sum(consent_scores.values()) / len(consent_scores)),
+        "dimensions": [
+            {"id": k, "label": labels[k], "score": v, "observation": "Derived from observable evidence and the linked rule outcome."}
+            for k, v in consent_scores.items()
+        ],
+    }
+    fairness = [
+        {
+            "id": "fair_symmetry",
+            "name": "Choice presentation symmetry",
+            "severity": "high",
+            "detected": lookup.get("rule_fairness_symmetry", 100) < 50,
+            "observation": "Interface fairness is treated as a research heuristic unless actual interaction evidence is captured.",
+        },
+        {
+            "id": "fair_repeat",
+            "name": "Repeated rejection prompt",
+            "severity": "medium",
+            "detected": lookup.get("rule_fairness_no_repeat", 100) < 50,
+            "observation": "Repeated prompting is treated as a research heuristic unless actual navigation evidence is captured.",
+        },
+    ]
+
+    payload = {
+        "assessmentId": assessment_id,
+        "score": score,
+        "band": band,
+        "confidence": confidence,
+        "evidenceCoverage": evidence_coverage,
+        "evaluatedRules": len(traces),
+        "requirementsEvaluated": sum(1 for r in req_assess if r["rules"]),
+        "pass": sum(t["result"] == "pass" for t in traces),
+        "review": sum(t["result"] == "review" for t in traces),
+        "fail": sum(t["result"] == "fail" for t in traces),
+        "insufficient": sum(t["result"] == "insufficient_evidence" for t in traces),
+        "notApplicable": sum(t["result"] == "not_applicable" for t in traces),
+        "requirements": req_assess,
+        "findings": findings[:12],
+        "consent": consent,
+        "fairness": fairness,
+        "source": "live_web_crawl" if live else "research_demo",
+        "target": target,
+        "generatedAt": now_iso(),
+    }
+
+    if persist:
+        con.execute(
+            "INSERT INTO assessment_runs (assessment_id, payload_json, created_at) VALUES (?, ?, ?)",
+            (assessment_id, json.dumps(payload), now_iso()),
+        )
+        con.commit()
+    con.close()
+    return payload
+
+
+def latest_assessment() -> dict:
+    con = db()
+    row = con.execute(
+        "SELECT payload_json FROM assessment_runs ORDER BY id DESC LIMIT 1"
+    ).fetchone()
+    con.close()
+    if row:
+        return json.loads(row["payload_json"])
+    return make_assessment(None, "assessment_demo_001", persist=False)
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "DPDPNexus/3.0"
+
+    def log_message(self, format, *args):
+        print(f"[{datetime.now().isoformat(timespec='seconds')}] {format % args}")
+
+    def send_json(self, status: int, payload) -> None:
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        origin = self.headers.get("Origin")
+        if origin and origin in ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self.send_json(204, {})
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        path = parsed.path
+        query = parse_qs(parsed.query)
+        con = db()
+
+        try:
+            if path == "/api/v1/health":
+                return self.send_json(200, {"ok": True, "database": "sqlite", "mode": "live_local_backend"})
+
+            if path == "/api/v1/mode":
+                return self.send_json(200, {
+                    "live_available": True,
+                    "crawler": {"ready": True, "message": f"Ready; scans up to {MAX_PAGES} same-origin public pages.", "max_pages": MAX_PAGES},
+                    "ai": {"provider": "deterministic", "ready": False, "message": "No external AI provider is configured.", "note": "Rule outcomes are deterministic and evidence-bounded."},
+                    "demo_available": True,
+                    "note": "Live scans use fetched public website evidence; unsupported workspace modules remain demonstration-only.",
+                    "assessment": {"engine": "deterministic_evidence_bounded"},
+                    "extension": {"ready": True, "manifest": "MV3"},
+                    "legal": {"certification": False, "human_review_required": True},
+                })
+
+            if path == "/api/v1/rules/requirements":
+                rows = [dict(r) for r in con.execute("SELECT * FROM requirements ORDER BY rowid")]
+                return self.send_json(200, {"items": rows})
+
+            if path == "/api/v1/review-2/assessments/latest":
+                return self.send_json(200, latest_assessment())
+
+            if path == "/api/v1/assessments/history":
+                limit = max(1, min(int(query.get("limit", ["20"])[0]), 100))
+                rows = con.execute(
+                    "SELECT assessment_id, payload_json, created_at FROM assessment_runs ORDER BY id DESC LIMIT ?",
+                    (limit,),
+                ).fetchall()
+                items = []
+                for row in rows:
+                    p = json.loads(row["payload_json"])
+                    items.append({
+                        "assessmentId": row["assessment_id"],
+                        "url": (p.get("target") or {}).get("url", "unknown"),
+                        "score": p.get("score", 0),
+                        "band": p.get("band", "critical"),
+                        "confidence": p.get("confidence", 0),
+                        "evidenceCoverage": p.get("evidenceCoverage", 0),
+                        "createdAt": row["created_at"],
+                        "pagesScanned": (p.get("target") or {}).get("pagesScanned", 0),
+                        "findingsCount": len(p.get("findings", [])),
+                        "evidenceCount": len((p.get("target") or {}).get("evidenceIds", [])),
+                        "source": p.get("source", "unknown"),
+                    })
+                return self.send_json(200, {"items": items})
+
+            if path.startswith("/api/v1/assessments/") and path.count("/") == 4:
+                assessment_id = path.rsplit("/", 1)[-1]
+                row = con.execute(
+                    "SELECT payload_json FROM assessment_runs WHERE assessment_id=? ORDER BY id DESC LIMIT 1",
+                    (assessment_id,),
+                ).fetchone()
+                if not row:
+                    return self.send_json(404, {"detail": "Assessment not found."})
+                return self.send_json(200, json.loads(row["payload_json"]))
+
+            if path == "/api/v1/evidence":
+                assessment_id = query.get("assessment_id", [None])[0]
+                if assessment_id:
+                    rows = con.execute(
+                        "SELECT * FROM evidence WHERE assessment_id=? ORDER BY captured_at DESC",
+                        (assessment_id,),
+                    ).fetchall()
+                else:
+                    rows = con.execute(
+                        "SELECT * FROM evidence ORDER BY captured_at DESC LIMIT 200"
+                    ).fetchall()
+                return self.send_json(200, {"items": [dict(r) for r in rows]})
+
+            return self.send_json(404, {"detail": "Not found."})
+        except Exception:
+            print("Backend GET request failed; details omitted from client response.")
+            return self.send_json(500, {"detail": "The backend could not complete this request."})
+        finally:
+            con.close()
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        if path != "/api/v1/review-2/assessments/run":
+            return self.send_json(404, {"detail": "Not found."})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length < 0 or length > 64_000:
+                return self.send_json(413, {"detail": "Request body is too large."})
+            body = json.loads(self.rfile.read(length) or b"{}")
+            if not isinstance(body, dict):
+                return self.send_json(400, {"detail": "Expected a JSON object."})
+            target = str(body.get("url") or body.get("targetUrl") or "").strip()
+            if not target:
+                return self.send_json(422, {"detail": "A public website URL is required."})
+            requested_id = str(body.get("assessment_id") or "").strip()
+            assessment_id = requested_id if re.match(r"^[A-Za-z0-9_-]{4,80}$", requested_id) else None
+            if assessment_id:
+                con = db()
+                exists = con.execute("SELECT 1 FROM assessment_runs WHERE assessment_id=? LIMIT 1", (assessment_id,)).fetchone()
+                con.close()
+                if exists:
+                    return self.send_json(409, {"detail": "That assessment ID already exists. Retry with a new assessment ID."})
+            payload = make_assessment(target, assessment_id)
+            return self.send_json(200, payload)
+        except ValueError as exc:
+            return self.send_json(400, {"detail": str(exc)})
+        except RuntimeError as exc:
+            return self.send_json(502, {"detail": str(exc)})
+        except json.JSONDecodeError:
+            return self.send_json(400, {"detail": "Request body must be valid JSON."})
+        except Exception:
+            return self.send_json(500, {"detail": "Assessment failed due to an internal backend error."})
+
+if __name__ == "__main__":
+    init_db()
+    print(f"DPDP Nexus Phase 3 backend: http://localhost:{PORT}")
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

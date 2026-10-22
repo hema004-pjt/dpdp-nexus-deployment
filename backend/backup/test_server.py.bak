@@ -1,0 +1,162 @@
+"""Repeatable backend integration smoke tests using a synthetic crawl fixture.
+
+Run from the repository root: python -m unittest backend.test_server
+No external website or third-party network access is required.
+"""
+from __future__ import annotations
+
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+
+from backend import server
+
+
+class BackendIntegrationSmokeTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.original_db = server.DB
+        cls.temp_dir = tempfile.TemporaryDirectory(prefix="nexus-test-")
+        server.DB = Path(cls.temp_dir.name) / "test.sqlite3"
+        server.init_db()
+
+        def synthetic_crawl(url: str):
+            page_text = (
+                "Privacy policy. We use your information for purposes. "
+                "You may manage consent preferences and withdraw consent. "
+                "We retain data for a limited period. Contact our grievance team. "
+                "Security safeguards protect information and incidents may be notified."
+            )
+            return {
+                "start_url": "https://example.com/",
+                "pages": [{
+                    "url": "https://example.com/",
+                    "status": 200,
+                    "content_type": "text/html",
+                    "text": page_text,
+                    "links": [],
+                    "forms": 0,
+                    "inputs": [],
+                    "title": "Example test site",
+                }],
+                "errors": [],
+                "text": page_text,
+            }
+
+        cls.original_crawl = server.crawl_site
+        server.crawl_site = synthetic_crawl
+        cls.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
+        cls.thread.start()
+        cls.base = f"http://127.0.0.1:{cls.httpd.server_port}/api/v1"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+        server.crawl_site = cls.original_crawl
+        server.DB = cls.original_db
+        cls.temp_dir.cleanup()
+
+    def request(self, path: str, body: dict | None = None):
+        data = None if body is None else json.dumps(body).encode("utf-8")
+        request = Request(
+            self.base + path,
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method="GET" if body is None else "POST",
+        )
+        with urlopen(request, timeout=10) as response:
+            return response.status, json.load(response)
+
+    def test_create_history_detail_and_evidence(self):
+        assessment_id = "synthetic_live_test_001"
+        status, assessment = self.request(
+            "/review-2/assessments/run",
+            {"url": "https://example.com", "assessment_id": assessment_id},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(assessment["assessmentId"], assessment_id)
+        self.assertEqual(assessment["source"], "live_web_crawl")
+        self.assertEqual(assessment["target"]["pagesScanned"], 1)
+        self.assertGreater(len(assessment["requirements"]), 0)
+        first_requirement = assessment["requirements"][0]
+        self.assertIn("requirement", first_requirement)
+        self.assertIn("title", first_requirement["requirement"])
+        if first_requirement["rules"]:
+            self.assertIn("title", first_requirement["rules"][0]["requirement"])
+
+        status, history = self.request("/assessments/history?limit=20")
+        self.assertEqual(status, 200)
+        self.assertTrue(any(item["assessmentId"] == assessment_id for item in history["items"]))
+
+        status, detail = self.request(f"/assessments/{assessment_id}")
+        self.assertEqual(status, 200)
+        self.assertEqual(detail["assessmentId"], assessment_id)
+
+        status, evidence = self.request(f"/evidence?assessment_id={assessment_id}")
+        self.assertEqual(status, 200)
+        self.assertGreater(len(evidence["items"]), 0)
+        self.assertTrue(all(item["assessment_id"] == assessment_id for item in evidence["items"]))
+        self.assertTrue(any(json.loads(item["finding_ids_json"]) for item in evidence["items"]))
+
+    def test_private_target_is_rejected(self):
+        with self.assertRaises(ValueError):
+            server.validate_target("http://127.0.0.1")
+        with self.assertRaises(ValueError):
+            server.validate_target("http://user:pass@example.com")
+        with self.assertRaises(ValueError):
+            server.validate_target("http://example.com:8080")
+
+    def test_duplicate_assessment_id_is_rejected(self):
+        body = {"url": "https://example.com", "assessment_id": "synthetic_live_test_001"}
+        request = Request(
+            self.base + "/review-2/assessments/run",
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request, timeout=10)
+        self.assertEqual(raised.exception.code, 409)
+        payload = json.loads(raised.exception.read().decode("utf-8"))
+        self.assertIn("already exists", payload["detail"])
+
+    def test_malformed_json_is_rejected(self):
+        request = Request(
+            self.base + "/review-2/assessments/run",
+            data=b"{not-json",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request, timeout=10)
+        self.assertEqual(raised.exception.code, 400)
+
+    def test_zero_page_scan_is_failure_not_success(self):
+        original = server.crawl_site
+        server.crawl_site = lambda url: {
+            "start_url": url, "pages": [], "errors": [{"url": url, "error": "fixture unavailable"}], "text": ""
+        }
+        try:
+            request = Request(
+                self.base + "/review-2/assessments/run",
+                data=json.dumps({"url": "https://example.com", "assessment_id": "no_page_test_001"}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with self.assertRaises(HTTPError) as raised:
+                urlopen(request, timeout=10)
+            self.assertEqual(raised.exception.code, 502)
+            payload = json.loads(raised.exception.read().decode("utf-8"))
+            self.assertIn("did not inspect any pages", payload["detail"])
+        finally:
+            server.crawl_site = original
+
+
+if __name__ == "__main__":
+    unittest.main()

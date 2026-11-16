@@ -54,6 +54,37 @@ async function currentTab() {
       window.open(targetUrl, "_blank");
     }
   };
+
+  if (/^https?:\/\//i.test(activeUrl)) {
+    checkExistingAssessment(activeUrl);
+  }
+}
+
+async function checkExistingAssessment(url) {
+  if (!/^https?:\/\//i.test(url)) return;
+  try {
+    const cleanBackend = backend.replace(/\/+$/, "");
+    const res = await fetch(`${cleanBackend}/api/v1/extension?url=${encodeURIComponent(url)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.found) {
+        currentAssessmentId = data.assessmentId;
+        render({
+          assessmentId: data.assessmentId,
+          score: data.score,
+          band: data.band,
+          target: { pagesScanned: data.pagesScanned || 1 },
+          created_at: data.created_at,
+          findings: data.keyFindings || [],
+        });
+        if (data.created_at) {
+          $("pages").textContent = `Assessed ${new Date(data.created_at).toLocaleDateString()} (${data.pagesScanned || 1} pages)`;
+        }
+      }
+    }
+  } catch (err) {
+    console.debug("Existing assessment check skipped:", err);
+  }
 }
 
 function labelForCategory(c) {

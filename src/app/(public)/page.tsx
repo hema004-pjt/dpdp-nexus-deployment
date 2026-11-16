@@ -5,6 +5,8 @@ import {
   Code2,
   FileSearch,
   Gavel,
+  Globe,
+  Radio,
   Scale,
   ShieldCheck,
   Users,
@@ -19,6 +21,7 @@ import { DemoScanner } from "@/features/landing/DemoScanner";
 import { NexusCore } from "@/features/landing/NexusCore";
 import { OpeningSequence } from "@/features/landing/OpeningSequence";
 import { ScrollStory } from "@/features/landing/ScrollStory";
+import { PrivacyGlobe3D } from "@/components/viz/PrivacyGlobe3D";
 
 const AUDIENCES = [
   {
@@ -103,11 +106,11 @@ export default function LandingPage() {
 
             <Reveal delay={0.05}>
               <h1 className="font-display text-5xl font-semibold leading-[0.98] tracking-tight text-ink sm:text-6xl lg:text-7xl">
-                Understand your data.
+                Intelligence for a
                 <br />
-                <span className="text-burnt">See the risk.</span>
+                <span className="text-burnt">Privacy-First</span>
                 <br />
-                Build trust.
+                Digital India.
               </h1>
             </Reveal>
 
@@ -115,7 +118,7 @@ export default function LandingPage() {
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-secondary">
                 DPDP Nexus performs automated, evidence-grounded website privacy readiness assessments
                 against India&apos;s Digital Personal Data Protection Act, 2023. Real-time web crawler,
-                statutory consent analysis, and actionable remediation engineering.
+                multi-agent statutory consent analysis, and actionable remediation engineering.
               </p>
             </Reveal>
 
@@ -123,12 +126,12 @@ export default function LandingPage() {
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <Link href={routes.scan}>
                   <Button size="lg" iconRight={<ArrowRight className="h-4 w-4" />}>
-                    Analyse a Website
+                    Start Assessment
                   </Button>
                 </Link>
                 <Link href={routes.commandCentre}>
                   <Button size="lg" variant="outline">
-                    Explore Nexus
+                    Explore Platform
                   </Button>
                 </Link>
               </div>
@@ -137,9 +140,9 @@ export default function LandingPage() {
             <Reveal delay={0.2}>
               <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-line pt-6">
                 {[
-                  { label: "Assessment agents", value: "11" },
-                  { label: "Requirement areas", value: "8" },
-                  { label: "Evidence types", value: "8" },
+                  { label: "AI Agents", value: "10" },
+                  { label: "DPDP Rules", value: "21" },
+                  { label: "Evidence Types", value: "8" },
                 ].map((stat) => (
                   <div key={stat.label}>
                     <dt className="text-2xs uppercase tracking-[0.1em] text-ink-tertiary">
@@ -155,7 +158,9 @@ export default function LandingPage() {
           </div>
 
           <Reveal delay={0.12}>
-            <NexusCore />
+            <div className="flex flex-col items-center">
+              <PrivacyGlobe3D />
+            </div>
           </Reveal>
         </div>
       </section>
@@ -181,6 +186,22 @@ export default function LandingPage() {
             </div>
             <DemoScanner />
           </div>
+        </Reveal>
+      </section>
+
+      {/* --------------------------------------------------- PRIVACY DOMAINS ORBIT */}
+      <section className="mx-auto max-w-content px-5 py-16 sm:px-7 lg:px-10 border-t border-line">
+        <Reveal>
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <p className="text-eyebrow">Statutory Evaluation Architecture</p>
+            <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+              Eight Interconnected DPDP Act Domains
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+              Hover over any domain to inspect statutory verification rules, observable evidence links, and multi-agent confidence metrics.
+            </p>
+          </div>
+          <NexusCore />
         </Reveal>
       </section>
 

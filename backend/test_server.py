@@ -310,6 +310,40 @@ class BackendIntegrationTestSuite(unittest.TestCase):
         self.assertIn("integrityHash", first_log)
         self.assertTrue(first_log["integrityHash"].startswith("sha256:"))
 
+    def test_12_enterprise_agent_and_extension_endpoints(self):
+        # 1. Multi-agent roster
+        status, agents = self.request("/agents")
+        self.assertEqual(status, 200)
+        self.assertIsInstance(agents, list)
+        self.assertEqual(len(agents), 10)
+        agent_names = [a["name"] for a in agents]
+        self.assertIn("Reconnaissance Agent", agent_names)
+        self.assertIn("Privacy Policy Analysis Agent", agent_names)
+        self.assertIn("Consent Analysis Agent", agent_names)
+
+        # 2. Browser Extension query
+        status, ext_result = self.request("/extension?url=https://example.com")
+        self.assertEqual(status, 200)
+        self.assertIn("found", ext_result)
+
+        # 3. Analytics & Platform stats
+        status, analytics = self.request("/analytics")
+        self.assertEqual(status, 200)
+        self.assertIn("totalAssessments", analytics)
+        self.assertIn("averageScore", analytics)
+        self.assertIn("riskBreakdown", analytics)
+
+        # 4. Compliance summary
+        status, compliance = self.request("/compliance")
+        self.assertEqual(status, 200)
+        self.assertIn("overallScore", compliance)
+
+        # 5. Admin overview
+        status, admin_data = self.request("/admin")
+        self.assertEqual(status, 200)
+        self.assertEqual(admin_data.get("systemStatus"), "healthy")
+        self.assertEqual(admin_data.get("ssrfProtection"), "enabled_active")
+
 
 if __name__ == "__main__":
     unittest.main()

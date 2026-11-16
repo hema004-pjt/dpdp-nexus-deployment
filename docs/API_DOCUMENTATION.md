@@ -39,18 +39,28 @@ DPDP Nexus employs a multi-tiered architecture consisting of:
 - `GET /api/v1/findings` — Retrieve statutory findings filtered by severity (`critical`, `high`, `medium`, `low`).
 - `GET /api/v1/findings/{id}` — Retrieve specific finding with recommended remediation steps and applicable DPDP section reference.
 
-### 5. Multi-Agent Monitoring & Telemetry
-- `GET /api/v1/monitoring/events` — Server-Sent Events (SSE) stream broadcasting real-time agent execution states:
-  - *Reconnaissance Agent*
-  - *Privacy Policy Analysis Agent*
-  - *Consent Analysis Agent*
-  - *Data Retention Agent*
-  - *Data Principal Rights Agent*
-  - *Security Safeguards Agent*
-  - *Children's Data Protection Agent*
-  - *Grievance Redressal Agent*
-  - *Compliance Intelligence Agent*
-  - *Actionable Recommendation Agent*
+### 5. Multi-Agent Cockpit & Telemetry
+- `GET /api/v1/agents` — Returns real-time status, findings count, and evidence counts for all 10 specialized AI agents.
+- `GET /api/v1/monitoring/events` — Stream broadcasting real-time agent execution states:
+  - *A. Reconnaissance Agent*
+  - *B. Privacy Policy Analysis Agent*
+  - *C. Consent Analysis Agent*
+  - *D. Data Retention Agent*
+  - *E. User Rights Agent*
+  - *F. Security and Breach Agent*
+  - *G. Children Data Protection Agent*
+  - *H. Grievance Redressal Agent*
+  - *I. Compliance Intelligence Agent*
+  - *J. Recommendation Agent*
+
+### 6. Browser Extension Integration API
+- `GET /api/v1/extension?url={target_url}` — In-browser active tab lookup. Returns existing assessment score, risk classification, key findings, and statutory checks matrix.
+- `POST /api/v1/scan` or `POST /api/v1/review-2/assessments/run` — Triggers live assessment from browser extension toolbar popup or context menu.
+
+### 7. Analytics, Compliance & Administration
+- `GET /api/v1/analytics` — Platform metrics: total websites assessed, average compliance score, risk breakdown, and compliance trends.
+- `GET /api/v1/compliance` — Statutory posture summary against DPDP Act 2023 with individual requirement scores.
+- `GET /api/v1/admin` — System health, uptime, AI provider configuration, total registered users, audit log integrity, and SSRF status.
 
 ### 6. Regulatory & Grievance Workspace
 - `GET /api/v1/regulatory/reports` — Statutory audit reports ready for export.

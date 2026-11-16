@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DPDP Nexus — Extension Settings</title>
+  <link rel="stylesheet" href="popup.css">
+  <style>
+    body {
+      width: 100%;
+      min-height: 100vh;
+      margin: 0;
+      background: #0f131a;
+      color: #e5edf5;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px;
+      box-sizing: border-box;
+    }
+    .options-shell {
+      max-width: 680px;
+      width: 100%;
+    }
+    .panel {
+      background: #181e29;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .field-row {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #9ab0c7;
+      margin-bottom: 6px;
+    }
+    input[type="text"] {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #fff;
+      font-size: 14px;
+      box-sizing: border-box;
+      outline: none;
+    }
+    input[type="text"]:focus {
+      border-color: #06b6d4;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      color: #e5edf5;
+    }
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    .history-table th, .history-table td {
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .history-table th {
+      color: #9ab0c7;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="options-shell">
+    <header style="margin-bottom: 28px;">
+      <h1 style="margin: 0; font-size: 24px; font-weight: 700;">DPDP Nexus Options</h1>
+      <p style="margin: 6px 0 0 0; color: #9ab0c7; font-size: 14px;">Configure local & cloud intelligence endpoints and telemetry.</p>
+    </header>
+
+    <div class="panel">
+      <h2>API Endpoints</h2>
+      <div class="field-row">
+        <label for="backendInput">Compliance Engine API (Local or Cloud)</label>
+        <input type="text" id="backendInput" placeholder="http://localhost:8000">
+      </div>
+      <div class="field-row">
+        <label for="dashboardInput">Web Intelligence Dashboard</label>
+        <input type="text" id="dashboardInput" placeholder="http://localhost:3000/nexus/dashboard">
+      </div>
+      <div class="field-row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="badgeCheckbox">
+          <span>Display floating privacy score badge on analyzed pages</span>
+        </label>
+      </div>
+      <div class="btn-row">
+        <button id="saveBtn" class="primary-btn" style="width: auto; padding: 10px 24px;">Save Settings</button>
+        <button id="resetBtn" class="secondary-btn" style="width: auto; padding: 10px 20px;">Reset to Defaults</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Recent In-Browser Assessments</h2>
+      <div id="historyContainer">
+        <p style="color: #9ab0c7; font-size: 13px;">No history recorded yet.</p>
+      </div>
+      <div class="btn-row" style="margin-top: 16px;">
+        <button id="clearHistoryBtn" class="secondary-btn" style="width: auto; padding: 8px 16px; font-size: 12px;">Clear History</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

@@ -297,6 +297,10 @@ def main():
         print("Patching classes.dex target URL and recalculating Adler32 + SHA1...")
         dex_patched = patch_classes_dex(dex_orig, target_url)
 
+        # Replace app label in resources.arsc (exact 14 bytes)
+        arsc_orig = zin.read("resources.arsc")
+        arsc_patched = arsc_orig.replace(b"My Application", b"DPDP Nexus App")
+
         # Generate custom offline.html
         print("Generating DPDP Nexus mobile offline.html interface...")
         offline_html = build_offline_html().encode("utf-8")
@@ -316,6 +320,8 @@ def main():
                     continue
                 elif item.filename == "classes.dex":
                     zout.writestr(item, dex_patched)
+                elif item.filename == "resources.arsc":
+                    zout.writestr(item, arsc_patched)
                 elif item.filename == "assets/offline.html":
                     zout.writestr(item, offline_html)
                 elif icon_data and item.filename.startswith("res/mipmap") and item.filename.endswith("ic_launcher.png"):
@@ -323,45 +329,21 @@ def main():
                 else:
                     zout.writestr(item, zin.read(item.filename))
 
-    print("Signing APK with jarsigner and dpdp-release.keystore...")
-    keystore = "dpdp-release.keystore"
-    keytool = r"C:\Program Files\jdk-21.0.11\bin\keytool.exe"
-    jarsigner = r"C:\Program Files\jdk-21.0.11\bin\jarsigner.exe"
-
-    if not os.path.exists(keystore):
-        cmd_genkey = [
-            keytool, "-genkeypair", "-v",
-            "-keystore", keystore,
-            "-alias", "dpdpnexus",
-            "-keyalg", "RSA",
-            "-keysize", "2048",
-            "-validity", "10000",
-            "-storepass", "dpdpnexus2026",
-            "-keypass", "dpdpnexus2026",
-            "-dname", "CN=DPDP Nexus, OU=Privacy Tech, O=DPDP Nexus, L=Bengaluru, ST=Karnataka, C=IN"
-        ]
-        subprocess.run(cmd_genkey, check=True)
-
-    # Copy unsigned to destination then sign in-place
+    print("Signing and zip-aligning APK using uber-apk-signer (v1, v2, v3 schemes)...")
     shutil.copy2(unsigned_temp, output_apk)
     os.remove(unsigned_temp)
 
+    java_bin = r"C:\Program Files\jdk-21.0.11\bin\java.exe"
+    signer_jar = "uber-apk-signer.jar"
+
     cmd_sign = [
-        jarsigner,
-        "-verbose",
-        "-sigalg", "SHA256withRSA",
-        "-digestalg", "SHA-256",
-        "-keystore", keystore,
-        "-storepass", "dpdpnexus2026",
-        "-keypass", "dpdpnexus2026",
-        output_apk,
-        "dpdpnexus"
+        java_bin, "-jar", signer_jar,
+        "--apks", output_apk,
+        "--overwrite",
+        "--allowResign",
+        "--verbose"
     ]
     subprocess.run(cmd_sign, check=True)
-
-    # Verify signature
-    cmd_verify = [jarsigner, "-verify", output_apk]
-    subprocess.run(cmd_verify, check=True)
 
     # Distribute to public paths
     shutil.copy2(output_apk, r"DPDP-Nexus-Phase3/dpdp-nexus.apk")

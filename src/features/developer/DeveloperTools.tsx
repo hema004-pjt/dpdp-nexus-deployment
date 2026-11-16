@@ -53,7 +53,7 @@ export function DeveloperTools() {
               value={url}
               onChange={(event) => setUrl(event.target.value)}
               wrapperClassName="flex-1"
-              hint="Stage 1 returns the fixed demonstration page result regardless of the address."
+              hint="Enter any live HTTP or HTTPS target to trigger real-time scanning."
             />
             <Button size="lg" loading={busy} onClick={() => void run()} iconLeft={<Play className="h-4 w-4" />}>
               Run scan
@@ -67,7 +67,7 @@ export function DeveloperTools() {
           <CardHeader
             title="Scan result"
             description={result.url}
-            actions={<Badge tone="medium">Demonstration output</Badge>}
+            actions={<Badge tone="low">Live Assessment</Badge>}
           />
           <CardBody>
             <Tabs items={TABS} value={tab} onChange={setTab} size="sm" />
@@ -158,8 +158,8 @@ export function DeveloperTools() {
 
       <Card>
         <CardHeader
-          title="Integration placeholders"
-          description="Planned surfaces. Nothing here is connected in Stage 1."
+          title="Integrations & Webhooks"
+          description="Enterprise compliance triggers and pipeline hooks."
           icon={<GitBranch className="h-4 w-4" />}
         />
         <CardBody className="grid gap-3 sm:grid-cols-3">

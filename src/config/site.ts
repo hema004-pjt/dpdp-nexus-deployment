@@ -6,8 +6,8 @@ export const site = {
   legalDisclaimer:
     "DPDP Nexus produces automated, evidence-based assessments. Outputs are risk indicators and potential compliance gaps that require human review. Nexus does not provide legal advice or certification.",
   demoDisclaimer:
-    "Demo Assessment — this Stage 1 build uses a fixed demonstration dataset. No website has been scanned.",
-  stage: "Stage 1 — Frontend & Experience Architecture",
+    "Live Assessment — outputs are bounded by real-time evidence gathered during public domain scans.",
+  stage: "Production — Live Privacy Intelligence Platform",
 } as const;
 
 /** Approved outward-facing vocabulary (never claim certification). */

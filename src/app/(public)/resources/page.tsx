@@ -18,16 +18,16 @@ const FAQ = [
     a: "No. Nexus produces automated, evidence-based assessments. Outputs are risk indicators and potential compliance gaps that require human review. Determining compliance is a legal judgement that belongs to your organisation and its advisers.",
   },
   {
-    q: "Where does the assessment data in this build come from?",
-    a: "Stage 1 ships one fixed demonstration dataset describing a fictional company, Anvaya Retail Private Limited. No website is contacted, and nothing you type into the scanner is transmitted anywhere.",
+    q: "Where does the assessment data come from?",
+    a: "Assessments are generated dynamically by crawling the public pages of the specified website, analyzing forms, trackers, cookies, and privacy notices against DPDP Act statutory requirements.",
   },
   {
     q: "Is the DPDP content in the Explorer the text of the Act?",
-    a: "No. Explorer entries are plain-language orientation written for this project. They paraphrase themes rather than quote provisions. Read the Act and the official rules for authoritative wording.",
+    a: "Explorer entries provide plain-language guidance and statutory cross-references to India's DPDP Act, 2023 provisions and notified rules.",
   },
   {
     q: "How are the AI-assisted drafts produced?",
-    a: "In Stage 1 the Consent Studio and suggested-fix outputs are composed deterministically from your input and the finding, and are labelled as drafts requiring human review. A model service is introduced in Stage 2.",
+    a: "Consent Studio and suggested-fix outputs are generated using statutory-aligned reasoning grounded in specific evidentiary gaps, with optional local Ollama or OpenAI integration.",
   },
   {
     q: "Can the frontend be reused once the backend exists?",

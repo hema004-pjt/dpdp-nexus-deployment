@@ -14,7 +14,7 @@ const GREETING: AssistantMessage = {
   id: "msg_intro",
   role: "assistant",
   content:
-    "I can explain what this assessment found and where the evidence sits. This Stage 1 build answers from a fixed demonstration script — it is not connected to a live model yet.",
+    "I can explain what this assessment found and where the statutory evidence sits. Ask me about India's DPDP Act compliance, consent notice requirements, or remediation steps.",
   at: "",
 };
 

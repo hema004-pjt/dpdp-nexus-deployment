@@ -9,7 +9,9 @@ npm-debug.log*
 next-env.d.ts
 tsconfig.tsbuildinfo
 
-# Python artifacts
+*.log
+.env
+scratch/
 __pycache__/
 *.py[cod]
 *$py.class

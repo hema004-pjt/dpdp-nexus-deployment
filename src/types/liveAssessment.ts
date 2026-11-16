@@ -108,3 +108,71 @@ export interface AssessmentHistoryItem {
   evidenceCount?: number;
   source: string;
 }
+
+export interface DashboardOverview {
+  totalWebsitesAssessed: number;
+  totalAssessments: number;
+  averageComplianceScore: number;
+  criticalFindings: number;
+  totalFindings: number;
+  openFindings: number;
+  activeRemediationTasks: number;
+  riskDistribution: {
+    low: number;
+    moderate: number;
+    high: number;
+    critical: number;
+  };
+  recentScans: {
+    assessmentId: string;
+    url: string;
+    score: number;
+    band: LiveAssessment["band"];
+    createdAt: string;
+    pagesScanned: number;
+    findingsCount: number;
+    evidenceCount: number;
+    confidence: number;
+  }[];
+  complianceTrends: {
+    assessmentId: string;
+    url: string;
+    score: number;
+    band: LiveAssessment["band"];
+    createdAt: string;
+  }[];
+  latestAssessment: LiveAssessment | null;
+  timestamp: string;
+}
+
+export interface AssessmentComparison {
+  assessmentA: {
+    id: string;
+    url: string;
+    score: number;
+    band: LiveAssessment["band"];
+    createdAt: string;
+    findingsCount: number;
+    evidenceCoverage: number;
+  };
+  assessmentB: {
+    id: string;
+    url: string;
+    score: number;
+    band: LiveAssessment["band"];
+    createdAt: string;
+    findingsCount: number;
+    evidenceCoverage: number;
+  };
+  scoreDelta: number;
+  findingsDelta: number;
+  newFindings: LiveFinding[];
+  resolvedFindings: LiveFinding[];
+  categoryComparison: {
+    category: string;
+    label: string;
+    scoreA: number;
+    scoreB: number;
+    delta: number;
+  }[];
+}

@@ -2,41 +2,94 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>DPDP Nexus</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DPDP Nexus — Privacy Intelligence</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <main class="app">
+    <!-- Header -->
     <header class="brand">
-      <div class="mark">N</div>
-      <div><strong>DPDP NEXUS</strong><span>Privacy Intelligence</span></div>
+      <div class="brand-left">
+        <div class="mark">N</div>
+        <div>
+          <div class="brand-title">DPDP <span>NEXUS</span></div>
+          <div class="brand-sub">Privacy Intelligence</div>
+        </div>
+      </div>
+      <div class="brand-badge">DPDP 2023</div>
     </header>
 
-    <section class="site">
-      <span class="eyebrow">CURRENT TAB</span>
-      <div id="url" class="url">Reading current tab…</div>
+    <!-- Current Tab -->
+    <section class="site-card">
+      <div class="site-eyebrow">MONITORED TARGET</div>
+      <div id="url" class="site-url">Reading active tab…</div>
     </section>
 
-    <button id="scan" class="primary">Check Privacy</button>
+    <!-- Scan Trigger Button -->
+    <button id="scan" class="primary-btn">
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+      <span>Run Privacy Assessment</span>
+    </button>
 
-    <section id="status" class="status hidden">
-      <div class="scoreRow">
-        <div><div id="score" class="score">—</div><div class="muted">privacy readiness</div></div>
-        <div id="risk" class="risk">—</div>
+    <!-- Progress Indicator -->
+    <div id="progress" class="progress-box hidden">
+      <div class="progress-bar-track">
+        <div id="progressBar" class="progress-bar-fill"></div>
       </div>
-      <div id="checks" class="checks"></div>
+      <div id="progressText" class="progress-text">Crawling public target…</div>
+    </div>
+
+    <!-- Live Status & Score Section -->
+    <section id="status" class="status-card hidden">
+      <div class="score-row">
+        <div class="dial-wrap">
+          <svg viewBox="0 0 100 100" class="dial-svg">
+            <circle cx="50" cy="50" r="40" class="dial-bg" />
+            <circle id="dialFill" cx="50" cy="50" r="40" class="dial-bar" />
+          </svg>
+          <div class="dial-text">
+            <div id="score" class="dial-val">—</div>
+            <div class="dial-sub">/ 100</div>
+          </div>
+        </div>
+        <div class="score-meta">
+          <div class="meta-label">COMPLIANCE POSTURE</div>
+          <div id="risk" class="risk-pill">— RISK</div>
+          <div id="pages" class="pages-note">0 pages evaluated</div>
+        </div>
+      </div>
+
+      <!-- Categories Matrix -->
+      <div class="categories-title">STATUTORY READINESS (DPDP ACT 2023)</div>
+      <div id="checks" class="checks-grid"></div>
     </section>
 
-    <div id="error" class="error hidden"></div>
+    <!-- Error State -->
+    <div id="error" class="error-box hidden"></div>
 
-    <footer>
-      <button id="open" class="secondary">Open Full Analysis ↗</button>
-      <details>
-        <summary>Settings</summary>
-        <label>Backend URL<input id="backend" value="http://localhost:8000"></label>
-        <label>Dashboard URL<input id="dashboard" value="http://localhost:3000/nexus/dashboard"></label>
-        <button id="save" class="save">Save</button>
+    <!-- Actions Footer -->
+    <footer class="app-footer">
+      <button id="open" class="secondary-btn">
+        <span>Open Interactive Analysis</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M17 7H7M17 7V17"/></svg>
+      </button>
+
+      <details class="settings-drawer">
+        <summary>Engine Settings (Cloud / Local)</summary>
+        <div class="settings-body">
+          <div class="preset-row">
+            <button type="button" id="setCloudBtn" class="preset-btn">Cloud Mode</button>
+            <button type="button" id="setLocalBtn" class="preset-btn">Localhost Mode</button>
+          </div>
+          <label class="input-label">Backend API URL
+            <input id="backend" type="text" placeholder="https://dpdp-nexus-api.onrender.com">
+          </label>
+          <label class="input-label">Web Dashboard URL
+            <input id="dashboard" type="text" placeholder="https://dpdp-nexus.vercel.app/nexus/dashboard">
+          </label>
+          <button id="save" class="save-btn">Save Configuration</button>
+        </div>
       </details>
     </footer>
   </main>

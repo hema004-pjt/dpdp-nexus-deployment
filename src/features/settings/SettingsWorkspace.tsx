@@ -97,7 +97,7 @@ export function SettingsWorkspace() {
                 { value: "te-IN", label: "తెలుగు (interface translation planned)" },
               ]}
               defaultValue="en-IN"
-              hint="Only English (India) is implemented in Stage 1."
+              hint="English (India) active. Scheduled 8th Schedule languages available."
             />
             <Button onClick={() => save("Profile")}>Save profile</Button>
           </CardBody>

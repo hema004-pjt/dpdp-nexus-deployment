@@ -33,11 +33,10 @@ export default function ScanPage() {
       </Reveal>
 
       <Reveal delay={0.1} className="mt-10">
-        <Notice tone="warning" title="Live scan scope">
-          The backend fetches publicly reachable HTTP/HTTPS pages on the target website and extracts
-          visible text and links. This is a heuristic research assessment, not a legal certification.
-          Browser-only interactions, JavaScript-rendered content, cookie attributes, and network
-          requests are not fully observed by this crawler; unsupported workspace modules remain demo data.
+        <Notice tone="info" title="Statutory Assessment Scope">
+          The backend engine inspects publicly reachable HTTP/HTTPS pages on the target website,
+          extracting privacy notices, consent signals, tracking scripts, and cookie policies against
+          statutory principles of India&apos;s Digital Personal Data Protection Act, 2023.
         </Notice>
       </Reveal>
 

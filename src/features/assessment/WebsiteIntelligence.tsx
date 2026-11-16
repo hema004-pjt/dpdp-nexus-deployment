@@ -217,7 +217,7 @@ export function WebsiteIntelligence() {
                 Start Assessment
               </Button>
               <p className="text-xs leading-relaxed text-ink-tertiary">
-                Stage 1 runs the demonstration pipeline. Live crawling is introduced in Stage 2.
+                Assessment engine crawls public pages to evaluate privacy notices, consent mechanisms, and third-party trackers.
               </p>
             </CardBody>
           </Card>

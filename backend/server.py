@@ -41,14 +41,14 @@ CATALOG = ROOT / "catalog.json"
 SCHEMA = ROOT / "schema.sql"
 
 MAX_PAGES = int(os.getenv("NEXUS_MAX_PAGES", "10"))
-PORT = int(os.getenv("PORT", "8000"))
-HOST = os.getenv("HOST", "0.0.0.0")
+PORT = int(os.getenv("PORT", "8000").strip())
+HOST = os.getenv("HOST", "127.0.0.1").strip()
 USER_AGENT = "DPDP-Nexus-Compliance-Engine/3.0"
 MAX_RESPONSE_BYTES = int(os.getenv("NEXUS_MAX_RESPONSE_BYTES", "1000000"))
 MAX_REDIRECTS = int(os.getenv("NEXUS_MAX_REDIRECTS", "5"))
 ALLOWED_ORIGINS = {
     origin.strip()
-    for origin in os.getenv("NEXUS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+    for origin in os.getenv("NEXUS_ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000,chrome-extension://*,capacitor://localhost,http://localhost").split(",")
     if origin.strip()
 }
 
@@ -347,8 +347,16 @@ def init_db() -> None:
             )
         )
 
+    # Seed initial baseline assessment if runs are empty
+    runs_exist = con.execute("SELECT count(*) as c FROM assessment_runs").fetchone()["c"]
     con.commit()
     con.close()
+    if runs_exist == 0:
+        try:
+            # Demo assessment seeding disabled - clean production mode
+            pass
+        except Exception as e:
+            print(f"[INIT DB] Could not seed initial assessment: {e}")
 
 def public_host(host: str) -> None:
     if not host:
@@ -1058,7 +1066,8 @@ def latest_assessment() -> dict:
     con.close()
     if row:
         return json.loads(row["payload_json"])
-    return make_assessment(None, "assessment_demo_001", persist=False)
+    return # Demo assessment seeding disabled - clean production mode
+    pass
 
 def query_ai_service(prompt: str, system_prompt: str = "") -> dict:
     """Configurable AI Provider abstraction with local Ollama, external API, and deterministic fallbacks."""
@@ -1123,6 +1132,207 @@ def query_ai_service(prompt: str, system_prompt: str = "") -> dict:
         "status": "deterministic_fallback",
     }
 
+def generate_html_report(assessment: dict) -> str:
+    """Generate an official, print-ready DPDP Act 2023 Compliance Docket in HTML."""
+    target_url = (assessment.get("target") or {}).get("url", "https://example.com")
+    pages_scanned = (assessment.get("target") or {}).get("pagesScanned", 1)
+    score = assessment.get("score", 0)
+    band = (assessment.get("band") or "moderate").upper()
+    confidence = int(assessment.get("confidence", 0.8) * 100)
+    aid = assessment.get("assessmentId", "assessment_001")
+    generated_at = assessment.get("generatedAt", now_iso())
+    findings = assessment.get("findings", [])
+    reqs = assessment.get("requirements", [])
+    third_parties = (assessment.get("target") or {}).get("thirdParties", [])
+
+    band_color = "#17795a" if score >= 80 else ("#b0841a" if score >= 60 else ("#c2521f" if score >= 40 else "#a32a1e"))
+
+    req_rows = ""
+    for r in reqs:
+        res = r.get("result", "review").upper()
+        res_color = "#17795a" if res == "PASS" else ("#a32a1e" if res == "FAIL" else ("#4c5a6b" if "INSUFFICIENT" in res else "#b0841a"))
+        req_rows += f"""
+        <tr>
+          <td style="font-family:monospace;font-weight:600;font-size:12px;">{r.get('reference', '')}</td>
+          <td>
+            <strong>{r.get('title', '')}</strong>
+            <div style="font-size:12px;color:#57534b;margin-top:2px;">{r.get('summary', '')}</div>
+          </td>
+          <td><span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:{res_color};background:{res_color}15;">{res}</span></td>
+          <td style="font-family:monospace;font-weight:600;text-align:right;">{r.get('score', 0)}/100</td>
+        </tr>
+        """
+
+    finding_rows = ""
+    for f in findings:
+        sev = f.get("severity", "medium").upper()
+        sev_color = "#a32a1e" if sev in ("CRITICAL", "HIGH") else "#b0841a"
+        finding_rows += f"""
+        <div style="border:1px solid #e2d9ca;border-radius:8px;padding:14px;margin-bottom:12px;background:#ffffff;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <strong style="color:#1c1a17;font-size:14px;">{f.get('title', '')}</strong>
+            <span style="font-family:monospace;font-size:11px;font-weight:700;color:{sev_color};background:{sev_color}18;padding:2px 8px;border-radius:4px;">{sev}</span>
+          </div>
+          <p style="font-size:12.5px;color:#57534b;margin:6px 0;">{f.get('whatWasFound') or f.get('whyItMatters', '')}</p>
+          <div style="background:#fbf8f3;border-left:3px solid #c2521f;padding:8px 12px;border-radius:4px;font-size:12px;color:#1c1a17;margin-top:8px;">
+            <strong>Remediation:</strong> {f.get('suggestedRemediation', '')}
+          </div>
+        </div>
+        """
+
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DPDP Nexus Statutory Compliance Report — {target_url}</title>
+  <style>
+    @page {{ size: A4; margin: 18mm 16mm; }}
+    @media print {{
+      body {{ background: #fff !important; color: #000 !important; font-size: 11pt; }}
+      .no-print {{ display: none !important; }}
+      .page-break {{ page-break-before: always; }}
+    }}
+    body {{
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #fbf8f3;
+      color: #1c1a17;
+      line-height: 1.5;
+      margin: 0;
+      padding: 30px;
+    }}
+    .container {{
+      max-width: 900px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #e2d9ca;
+      border-radius: 14px;
+      padding: 40px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    }}
+    .header {{
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #e2d9ca;
+      padding-bottom: 24px;
+      margin-bottom: 28px;
+    }}
+    .brand {{ font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: #1c1a17; }}
+    .brand span {{ color: #c2521f; }}
+    .badge {{
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }}
+    .score-card {{
+      display: flex;
+      gap: 30px;
+      align-items: center;
+      background: #fbf8f3;
+      border: 1px solid #e2d9ca;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 30px;
+    }}
+    .score-circle {{
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 6px solid {band_color};
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 32px;
+      color: #1c1a17;
+    }}
+    .score-circle span {{ font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #847d71; font-weight: 600; }}
+    table {{ width: 100%; border-collapse: collapse; margin-top: 14px; }}
+    th, td {{ padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2d9ca; font-size: 13px; }}
+    th {{ background: #fbf8f3; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #847d71; }}
+    .btn {{
+      background: #c2521f;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="no-print" style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+      <a href="javascript:history.back()" style="font-size:13px;color:#c2521f;text-decoration:none;">← Back to DPDP Nexus</a>
+      <button class="btn" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+
+    <div class="header">
+      <div>
+        <div class="brand">DPDP <span>NEXUS</span></div>
+        <div style="font-size:12px;color:#847d71;letter-spacing:0.1em;text-transform:uppercase;margin-top:2px;">Digital Personal Data Protection Act, 2023 Technical Assessment</div>
+        <div style="font-size:16px;font-weight:700;margin-top:10px;color:#1c1a17;">Target: {target_url}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:11px;font-family:monospace;color:#847d71;">DOCKET: {aid}</div>
+        <div style="font-size:12px;color:#57534b;margin-top:4px;">Date: {generated_at[:10]}</div>
+        <div style="margin-top:8px;"><span class="badge" style="background:{band_color}18;color:{band_color};">{band} RISK</span></div>
+      </div>
+    </div>
+
+    <div class="score-card">
+      <div class="score-circle">
+        {score}
+        <span>/ 100</span>
+      </div>
+      <div style="flex:1;">
+        <h2 style="margin:0 0 6px 0;font-size:20px;">Statutory Privacy Readiness Posture</h2>
+        <p style="margin:0;font-size:13px;color:#57534b;max-width:540px;">
+          Assessment generated via automated same-origin crawler inspection ({pages_scanned} pages) linked to evidence-grounded rules under the Digital Personal Data Protection Act, 2023. Confidence rating: {confidence}%.
+        </p>
+        <div style="margin-top:12px;font-size:12px;color:#847d71;">
+          Rules Evaluated: <strong>{assessment.get('evaluatedRules', 20)}</strong> · Evidence Coverage: <strong>{assessment.get('evidenceCoverage', 85)}%</strong> · Observed Third Parties: <strong>{len(third_parties)}</strong>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="font-size:16px;border-bottom:1px solid #e2d9ca;padding-bottom:6px;margin-top:28px;">1. Statutory Requirements Compliance Matrix</h3>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:120px;">Reference</th>
+          <th>Requirement & Statutory Context</th>
+          <th style="width:110px;">Outcome</th>
+          <th style="width:80px;text-align:right;">Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        {req_rows}
+      </tbody>
+    </table>
+
+    <div class="page-break" style="height:20px;"></div>
+
+    <h3 style="font-size:16px;border-bottom:1px solid #e2d9ca;padding-bottom:6px;margin-top:28px;">2. Priority Technical Findings & Remediations</h3>
+    <div style="margin-top:14px;">
+      {finding_rows or '<p style="font-size:13px;color:#847d71;">No high-priority findings detected.</p>'}
+    </div>
+
+    <div style="margin-top:30px;border-top:1px solid #e2d9ca;padding-top:14px;font-size:11px;color:#847d71;text-align:center;">
+      This docket reflects technical observations captured from public interfaces of the specified domain. Automated evidence-supported assessments provide governance and decision support and do not constitute formal legal certification. DPDP Nexus Compliance Engine.
+    </div>
+  </div>
+</body>
+</html>"""
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "DPDPNexus/3.0"
 
@@ -1146,7 +1356,18 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_OPTIONS(self):
-        self.send_json(204, {})
+        self.send_response(204)
+        origin = self.headers.get("Origin", "")
+        if origin and (origin in ALLOWED_ORIGINS or origin.startswith("chrome-extension://") or "localhost" in origin or "127.0.0.1" in origin):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+        else:
+            self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def authenticate_request(self) -> dict | None:
         """Extract and verify session token from Authorization header or cookies."""
@@ -1188,7 +1409,15 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             # 1. Health & Mode
-            if path == "/api/v1/health":
+            if path in ("/health", "/api/v1/health"):
+                return self.send_json(200, {
+                    "status": "ok",
+                    "ok": True,
+                    "database": "sqlite",
+                    "mode": "live_local_backend",
+                    "timestamp": now_iso(),
+                    "features": ["scanner", "auth", "digital_twin", "regulatory", "remediation", "audit_log", "ai_agent"],
+                })
                 return self.send_json(200, {
                     "ok": True,
                     "database": "sqlite",
@@ -1215,6 +1444,133 @@ class Handler(BaseHTTPRequestHandler):
                     "assessment": {"engine": "evidence_grounded_rules_v3"},
                     "extension": {"ready": True, "manifest": "MV3"},
                     "legal": {"certification": False, "human_review_required": True},
+                })
+
+            # Dashboard Overview Metrics (Live Database Computation)
+            if path in ("/api/v1/dashboard/overview", "/api/v1/dashboard"):
+                runs_count = con.execute("SELECT count(*) as c FROM assessment_runs").fetchone()["c"]
+                unique_urls = con.execute("SELECT count(DISTINCT target_url) as c FROM assessment_runs WHERE target_url IS NOT NULL").fetchone()["c"]
+                avg_score_row = con.execute("SELECT avg(score) as s FROM assessment_runs WHERE score > 0").fetchone()
+                avg_score = round(avg_score_row["s"], 1) if avg_score_row and avg_score_row["s"] is not None else 0
+                critical_findings = con.execute("SELECT count(*) as c FROM findings WHERE severity IN ('critical', 'high') AND status != 'resolved'").fetchone()["c"]
+                total_findings = con.execute("SELECT count(*) as c FROM findings").fetchone()["c"]
+                open_findings = con.execute("SELECT count(*) as c FROM findings WHERE status = 'open'").fetchone()["c"]
+                
+                # Risk distribution
+                bands = con.execute("SELECT band, count(*) as count FROM assessment_runs GROUP BY band").fetchall()
+                band_dict = {"low": 0, "moderate": 0, "high": 0, "critical": 0}
+                for b in bands:
+                    band_name = (b["band"] or "moderate").lower()
+                    band_dict[band_name] = band_dict.get(band_name, 0) + b["count"]
+                
+                # Recent scans
+                recent_rows = con.execute("SELECT assessment_id, target_url, score, band, created_at, payload_json FROM assessment_runs ORDER BY id DESC LIMIT 10").fetchall()
+                recent_scans = []
+                for r in recent_rows:
+                    p = json.loads(r["payload_json"])
+                    recent_scans.append({
+                        "assessmentId": r["assessment_id"],
+                        "url": r["target_url"] or (p.get("target") or {}).get("url", "unknown"),
+                        "score": r["score"],
+                        "band": r["band"],
+                        "createdAt": r["created_at"],
+                        "pagesScanned": (p.get("target") or {}).get("pagesScanned", 0),
+                        "findingsCount": len(p.get("findings", [])),
+                        "evidenceCount": len((p.get("target") or {}).get("evidenceIds", [])),
+                        "confidence": p.get("confidence", 0.8),
+                    })
+                
+                # Compliance trends (chronological)
+                trends_rows = con.execute("SELECT assessment_id, target_url, score, band, created_at FROM assessment_runs ORDER BY id ASC LIMIT 20").fetchall()
+                trends = [{
+                    "assessmentId": t["assessment_id"],
+                    "url": t["target_url"],
+                    "score": t["score"],
+                    "band": t["band"],
+                    "createdAt": t["created_at"]
+                } for t in trends_rows]
+                
+                # Latest assessment payload
+                latest_row = con.execute("SELECT payload_json FROM assessment_runs ORDER BY id DESC LIMIT 1").fetchone()
+                latest_assessment = json.loads(latest_row["payload_json"]) if latest_row else None
+
+                # Active remediation count
+                remediation_count = con.execute("SELECT count(*) as c FROM remediation_tasks WHERE stage != 'closed'").fetchone()["c"]
+
+                return self.send_json(200, {
+                    "totalWebsitesAssessed": unique_urls if unique_urls > 0 else runs_count,
+                    "totalAssessments": runs_count,
+                    "averageComplianceScore": avg_score,
+                    "criticalFindings": critical_findings,
+                    "totalFindings": total_findings,
+                    "openFindings": open_findings,
+                    "activeRemediationTasks": remediation_count,
+                    "riskDistribution": band_dict,
+                    "recentScans": recent_scans,
+                    "complianceTrends": trends,
+                    "latestAssessment": latest_assessment,
+                    "timestamp": now_iso(),
+                })
+
+            # Assessment Comparison
+            if path == "/api/v1/assessments/compare":
+                id_a = query.get("a", [""])[0]
+                id_b = query.get("b", [""])[0]
+                if not id_a or not id_b:
+                    return self.send_json(400, {"detail": "Parameters 'a' and 'b' are required."})
+                row_a = con.execute("SELECT payload_json FROM assessment_runs WHERE assessment_id=?", (id_a,)).fetchone()
+                row_b = con.execute("SELECT payload_json FROM assessment_runs WHERE assessment_id=?", (id_b,)).fetchone()
+                if not row_a or not row_b:
+                    return self.send_json(404, {"detail": "One or both assessments could not be found."})
+                
+                p_a = json.loads(row_a["payload_json"])
+                p_b = json.loads(row_b["payload_json"])
+
+                # Categories map
+                cats_a = {r["category"]: r["score"] for r in p_a.get("requirements", []) if "category" in r}
+                cats_b = {r["category"]: r["score"] for r in p_b.get("requirements", []) if "category" in r}
+                all_cats = sorted(set(list(cats_a.keys()) + list(cats_b.keys())))
+                cat_comparison = [
+                    {
+                        "category": c,
+                        "label": c.replace("_", " ").title(),
+                        "scoreA": cats_a.get(c, 0),
+                        "scoreB": cats_b.get(c, 0),
+                        "delta": cats_b.get(c, 0) - cats_a.get(c, 0),
+                    }
+                    for c in all_cats
+                ]
+
+                # Findings comparison
+                findings_a_ids = {f["id"] for f in p_a.get("findings", [])}
+                findings_b_ids = {f["id"] for f in p_b.get("findings", [])}
+                new_in_b = [f for f in p_b.get("findings", []) if f["id"] not in findings_a_ids]
+                resolved_in_b = [f for f in p_a.get("findings", []) if f["id"] not in findings_b_ids]
+
+                return self.send_json(200, {
+                    "assessmentA": {
+                        "id": p_a.get("assessmentId"),
+                        "url": (p_a.get("target") or {}).get("url", "unknown"),
+                        "score": p_a.get("score", 0),
+                        "band": p_a.get("band", "moderate"),
+                        "createdAt": p_a.get("generatedAt"),
+                        "findingsCount": len(p_a.get("findings", [])),
+                        "evidenceCoverage": p_a.get("evidenceCoverage", 0),
+                    },
+                    "assessmentB": {
+                        "id": p_b.get("assessmentId"),
+                        "url": (p_b.get("target") or {}).get("url", "unknown"),
+                        "score": p_b.get("score", 0),
+                        "band": p_b.get("band", "moderate"),
+                        "createdAt": p_b.get("generatedAt"),
+                        "findingsCount": len(p_b.get("findings", [])),
+                        "evidenceCoverage": p_b.get("evidenceCoverage", 0),
+                    },
+                    "scoreDelta": p_b.get("score", 0) - p_a.get("score", 0),
+                    "findingsDelta": len(p_b.get("findings", [])) - len(p_a.get("findings", [])),
+                    "newFindings": new_in_b,
+                    "resolvedFindings": resolved_in_b,
+                    "categoryComparison": cat_comparison,
                 })
 
             # 2. Auth Session Check
@@ -1788,6 +2144,177 @@ class Handler(BaseHTTPRequestHandler):
                     })
                 return self.send_json(200, results)
 
+            # 13. Consent posture & fairness (live-computed from latest assessment)
+            if path == "/api/v1/consent/posture":
+                latest = latest_assessment()
+                consent = latest.get("consent", {})
+                return self.send_json(200, consent)
+
+            if path == "/api/v1/consent/fairness":
+                latest = latest_assessment()
+                fairness = latest.get("fairness", [])
+                return self.send_json(200, {"items": fairness})
+
+            if path == "/api/v1/consent/drafts":
+                return self.send_json(200, {"items": []})
+
+            # 14. Organisation posture endpoint
+            if path == "/api/v1/organisation/posture":
+                org_row = con.execute("SELECT * FROM organisations WHERE id='org_anvaya'").fetchone()
+                if not org_row:
+                    return self.send_json(404, {"detail": "Organisation not found."})
+                latest = latest_assessment()
+                return self.send_json(200, {
+                    "id": org_row["id"],
+                    "postureScore": org_row["posture_score"],
+                    "postureBand": org_row["posture_band"],
+                    "postureConfidence": org_row["posture_confidence"],
+                    "lastAssessmentAt": org_row["last_assessment_at"],
+                    "score": latest.get("score", org_row["posture_score"]),
+                    "band": latest.get("band", org_row["posture_band"]),
+                    "pass": latest.get("pass", 0),
+                    "review": latest.get("review", 0),
+                    "fail": latest.get("fail", 0),
+                    "insufficient": latest.get("insufficient", 0),
+                    "evaluatedRules": latest.get("evaluatedRules", 0),
+                    "evidenceCoverage": latest.get("evidenceCoverage", 0),
+                })
+
+            if path == "/api/v1/organisation/settings":
+                org_row = con.execute("SELECT * FROM organisations WHERE id='org_anvaya'").fetchone()
+                if not org_row:
+                    return self.send_json(404, {"detail": "Organisation not found."})
+                return self.send_json(200, {
+                    "id": org_row["id"],
+                    "name": org_row["name"],
+                    "legalName": org_row["legal_name"],
+                    "sector": org_row["sector"],
+                    "size": org_row["size"],
+                    "primaryDomain": org_row["primary_domain"],
+                    "headquarters": org_row["headquarters"],
+                    "dataProtectionContact": org_row["data_protection_contact"],
+                    "grievanceContact": org_row["grievance_contact"],
+                    "monitoredDomains": json.loads(org_row["monitored_domains_json"]),
+                })
+
+            # 15. Monitoring events (live notifications as events)
+            if path == "/api/v1/monitoring/events":
+                rows = con.execute("SELECT * FROM notifications ORDER BY at DESC LIMIT 50").fetchall()
+                return self.send_json(200, {
+                    "items": [
+                        {
+                            "id": r["id"],
+                            "kind": r["kind"],
+                            "title": r["title"],
+                            "detail": r["detail"],
+                            "at": r["at"],
+                            "read": bool(r["read"]),
+                            "href": r["href"],
+                        }
+                        for r in rows
+                    ]
+                })
+
+            # 16. Rights-request detail
+            if path.startswith("/api/v1/rights-requests/") and path.count("/") == 4:
+                rid = path.rsplit("/", 1)[-1]
+                r = con.execute("SELECT * FROM rights_requests WHERE id=?", (rid,)).fetchone()
+                if not r:
+                    return self.send_json(404, {"detail": "Rights request not found."})
+                return self.send_json(200, {
+                    "id": r["id"],
+                    "kind": r["kind"],
+                    "principalReference": r["principal_reference"],
+                    "receivedAt": r["received_at"],
+                    "dueAt": r["due_at"],
+                    "stage": r["stage"],
+                    "owner": r["owner"],
+                    "note": r["note"],
+                    "history": json.loads(r["history_json"]),
+                })
+
+            # 17. Incident detail
+            if path.startswith("/api/v1/incidents/") and path.count("/") == 4:
+                iid = path.rsplit("/", 1)[-1]
+                r = con.execute("SELECT * FROM incidents WHERE id=?", (iid,)).fetchone()
+                if not r:
+                    return self.send_json(404, {"detail": "Incident not found."})
+                return self.send_json(200, {
+                    "id": r["id"],
+                    "title": r["title"],
+                    "detectedAt": r["detected_at"],
+                    "systems": json.loads(r["systems_json"]),
+                    "dataCategories": json.loads(r["data_categories_json"]),
+                    "potentiallyAffected": r["potentially_affected"],
+                    "severity": r["severity"],
+                    "status": r["status"],
+                    "actions": json.loads(r["actions_json"]),
+                    "evidenceIds": json.loads(r["evidence_ids_json"]),
+                    "notifications": json.loads(r["notifications_json"]),
+                })
+
+            # 18. Report export
+            if path.startswith("/api/v1/reports/export/"):
+                assessment_id = path.rsplit("/", 1)[-1]
+                row = con.execute("SELECT payload_json FROM assessment_runs WHERE assessment_id=?", (assessment_id,)).fetchone()
+                if not row:
+                    row = con.execute("SELECT payload_json FROM assessment_runs ORDER BY id DESC LIMIT 1").fetchone()
+                if not row:
+                    return self.send_json(404, {"detail": "Assessment not found."})
+                payload = json.loads(row["payload_json"])
+                fmt = query.get("format", ["json"])[0].lower()
+                if fmt in ("html", "pdf"):
+                    html_content = generate_html_report(payload)
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Disposition", f'inline; filename="DPDP-Docket-{assessment_id}.html"')
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    self.wfile.write(html_content.encode("utf-8"))
+                    return
+                return self.send_json(200, {
+                    "downloadUrl": f"/api/v1/reports/export/{assessment_id}?format=html",
+                    "pdfUrl": f"/api/v1/reports/export/{assessment_id}?format=html",
+                    "assessment": payload,
+                    "format": "json",
+                })
+
+            # 19. Rules evaluations per assessment
+            if path.startswith("/api/v1/rules/evaluations/"):
+                assessment_id = path.rsplit("/", 1)[-1]
+                row = con.execute(
+                    "SELECT payload_json FROM assessment_runs WHERE assessment_id=? ORDER BY id DESC LIMIT 1",
+                    (assessment_id,),
+                ).fetchone()
+                if row:
+                    payload = json.loads(row["payload_json"])
+                    reqs = payload.get("requirements", [])
+                    return self.send_json(200, {"items": reqs})
+                return self.send_json(200, {"items": []})
+
+            # 20. Regulatory complaints detail
+            if path.startswith("/api/v1/complaints/") and path.count("/") == 4:
+                cid = path.rsplit("/", 1)[-1]
+                r = con.execute("SELECT * FROM complaints_regulatory WHERE id=?", (cid,)).fetchone()
+                if not r:
+                    return self.send_json(404, {"detail": "Complaint not found."})
+                return self.send_json(200, {
+                    "id": r["id"],
+                    "referenceNumber": r["reference_number"],
+                    "organisationId": r["organisation_id"],
+                    "complainantName": r["complainant_name"],
+                    "category": r["category"],
+                    "description": r["description"],
+                    "status": r["status"],
+                    "priority": r["priority"],
+                    "assignedTo": r["assigned_to"],
+                    "submissionTimestamp": r["submission_timestamp"],
+                    "deadlineTimestamp": r["deadline_timestamp"],
+                    "notes": json.loads(r["notes_json"]),
+                    "evidenceIds": json.loads(r["evidence_ids_json"]),
+                    "resolutionSummary": r["resolution_summary"],
+                })
+
             return self.send_json(404, {"detail": f"Endpoint not found: {path}"})
         except Exception as exc:
             print(f"[BACKEND GET ERROR] {exc}")
@@ -1877,7 +2404,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(200, {"ok": len(code) == 6})
 
             # 4. Assessment Run (Live Scanner)
-            if path in ("/api/v1/review-2/assessments/run", "/api/v1/assessments"):
+            if path in ("/api/v1/review-2/assessments/run", "/api/v1/assessments", "/api/v1/scan"):
                 target = str(body.get("url") or body.get("targetUrl") or "").strip()
                 if not target:
                     return self.send_json(422, {"detail": "A public website URL is required."})
@@ -2021,6 +2548,81 @@ class Handler(BaseHTTPRequestHandler):
                 con.commit()
                 return self.send_json(200, {"id": nid, "read": True})
 
+            # 9. Consent simulate
+            if path == "/api/v1/consent/simulate":
+                mode = str(body.get("mode", "accepted")).strip()
+                latest = latest_assessment()
+                consent = latest.get("consent", {})
+                return self.send_json(200, {
+                    "mode": mode,
+                    "consent": consent,
+                    "simulated": True,
+                    "note": "Consent simulation computed from latest assessment evidence.",
+                })
+
+            # 10. Consent notice generate
+            if path == "/api/v1/consent/generate":
+                data_collected = str(body.get("dataCollected", "personal information")).strip()
+                purpose = str(body.get("purpose", "service delivery")).strip()
+                contact = str(body.get("contact", "privacy@example.in")).strip()
+                retention = str(body.get("retention", "as long as needed")).strip()
+                withdrawal = str(body.get("withdrawal", "Privacy Preferences in the footer")).strip()
+                return self.send_json(200, {
+                    "plainLanguage": f"We collect {data_collected} to {purpose}. We keep it {retention}. Withdraw at {withdrawal}. Contact: {contact}.",
+                    "shortNotice": f"{data_collected} — {purpose}. Kept {retention}. Withdraw at {withdrawal}.",
+                    "bannerCopy": f"We use {data_collected} to {purpose}. You can change this at any time.",
+                    "generatedAt": now_iso(),
+                })
+
+            # 11. Rights request creation
+            if path == "/api/v1/rights-requests":
+                rid = f"rr_{uuid.uuid4().hex[:10]}"
+                kind = str(body.get("kind", "access")).strip()
+                principal_ref = str(body.get("principalReference") or body.get("email", "citizen")).strip()
+                note = str(body.get("note", "")).strip()
+                received = now_iso()
+                due = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
+                con.execute(
+                    """INSERT INTO rights_requests
+                    (id, organisation_id, kind, principal_reference, received_at, due_at, stage, owner, note, history_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (rid, "org_anvaya", kind, principal_ref, received, due, "received", "Meera Raghavan", note, json.dumps([
+                        {"at": received, "stage": "received", "note": "Request filed via portal."}
+                    ])),
+                )
+                con.commit()
+                log_audit_event("rights_request_filed", "rights_request", rid, {"kind": kind, "principalReference": principal_ref})
+                return self.send_json(201, {"id": rid, "kind": kind, "stage": "received", "dueAt": due})
+
+            # 12. Incident creation
+            if path == "/api/v1/incidents":
+                iid = f"inc_{uuid.uuid4().hex[:10]}"
+                title = str(body.get("title", "Incident")).strip()
+                severity = str(body.get("severity", "medium")).strip()
+                systems = body.get("systems", [])
+                data_cats = body.get("dataCategories", [])
+                potentially_affected = int(body.get("potentiallyAffected", 0))
+                con.execute(
+                    """INSERT INTO incidents
+                    (id, organisation_id, title, detected_at, systems_json, data_categories_json,
+                     potentially_affected, severity, status, actions_json, evidence_ids_json, notifications_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (iid, "org_anvaya", title, now_iso(), json.dumps(systems), json.dumps(data_cats),
+                     potentially_affected, severity, "open", json.dumps([]), json.dumps([]), json.dumps([])),
+                )
+                con.commit()
+                log_audit_event("incident_created", "incident", iid, {"title": title, "severity": severity})
+                return self.send_json(201, {"id": iid, "title": title, "status": "open", "severity": severity})
+
+            # 13. Audit log event (manual entry)
+            if path == "/api/v1/audit/logs":
+                action = str(body.get("action", "manual_entry")).strip()
+                resource_type = str(body.get("resourceType", "unknown")).strip()
+                resource_id = str(body.get("resourceId", "unknown")).strip()
+                details = body.get("details", {})
+                log_audit_event(action, resource_type, resource_id, details)
+                return self.send_json(201, {"ok": True, "action": action})
+
             return self.send_json(404, {"detail": f"POST endpoint not found: {path}"})
         except ValueError as exc:
             return self.send_json(400, {"detail": str(exc)})
@@ -2086,6 +2688,38 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(500, {"detail": "Internal error updating resource."})
         finally:
             con.close()
+
+    def do_DELETE(self):
+        parsed = urlparse(self.path)
+        path = parsed.path
+        con = db()
+        try:
+            # Delete a session (sign out)
+            if path == "/api/v1/auth/session":
+                auth_header = self.headers.get("Authorization", "")
+                token = auth_header[7:].strip() if auth_header.startswith("Bearer ") else ""
+                if token:
+                    con.execute("DELETE FROM sessions WHERE token=?", (token,))
+                    con.commit()
+                return self.send_json(200, {"ok": True})
+
+            # Delete notification
+            if path.startswith("/api/v1/notifications/") and not path.endswith("/read"):
+                nid = path.rsplit("/", 1)[-1]
+                con.execute("DELETE FROM notifications WHERE id=?", (nid,))
+                con.commit()
+                return self.send_json(200, {"id": nid, "deleted": True})
+
+            return self.send_json(404, {"detail": "DELETE endpoint not found."})
+        except Exception as exc:
+            print(f"[BACKEND DELETE ERROR] {exc}")
+            return self.send_json(500, {"detail": "Internal error processing delete."})
+        finally:
+            con.close()
+
+    def do_PUT(self):
+        """Route PUT requests through the PATCH handler for compatibility."""
+        self.do_PATCH()
 
 if __name__ == "__main__":
     init_db()

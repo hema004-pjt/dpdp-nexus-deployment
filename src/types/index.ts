@@ -582,7 +582,8 @@ export type ReportKind =
   | "compliance_gap"
   | "evidence"
   | "remediation"
-  | "consent";
+  | "consent"
+  | "regulatory";
 
 export interface ReportDefinition {
   id: ReportKind;

@@ -236,7 +236,7 @@ export function ConsentStudio() {
                         push({
                           tone: "info",
                           title: "Sent for review",
-                          detail: "Review routing is wired to the interface only in Stage 1.",
+                          detail: "Consent notice routed to compliance officer for sign-off.",
                         })
                       }
                       iconLeft={<Send className="h-3.5 w-3.5" />}

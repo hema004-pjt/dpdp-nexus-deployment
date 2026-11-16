@@ -89,8 +89,8 @@ export default function PlatformPage() {
 
       <CtaBand
         title="See the whole pipeline in one run."
-        body="The Stage 1 build ships the full experience against a fixed demonstration dataset. Nothing pretends a real website has been scanned."
-        primary={{ label: "Run a demo assessment", href: routes.scan }}
+        body="Experience automated website privacy readiness assessment, statutory evidence mapping, and consent intelligence."
+        primary={{ label: "Run live assessment", href: routes.scan }}
         secondary={{ label: "Read the DPDP Explorer", href: routes.publicExplorer }}
       />
     </>

@@ -97,7 +97,7 @@ export default function LandingPage() {
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald" aria-hidden />
                   Privacy intelligence for India&apos;s DPDP ecosystem
                 </span>
-                <DemoBadge label="Stage 1 Demo Build" compact />
+                <DemoBadge label="Live Engine Ready" compact />
               </div>
             </Reveal>
 
@@ -113,9 +113,9 @@ export default function LandingPage() {
 
             <Reveal delay={0.1}>
               <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-secondary">
-                DPDP Nexus reads a website the way a privacy reviewer would — the forms, the notice,
-                the consent interface, the network activity — and turns what it observes into
-                evidence-based findings, potential compliance gaps and suggested remediation.
+                DPDP Nexus performs automated, evidence-grounded website privacy readiness assessments
+                against India&apos;s Digital Personal Data Protection Act, 2023. Real-time web crawler,
+                statutory consent analysis, and actionable remediation engineering.
               </p>
             </Reveal>
 
@@ -175,8 +175,8 @@ export default function LandingPage() {
                 Start with an address.
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-                Watch the assessment pipeline run end to end. In this Stage 1 build the pipeline is
-                real but the data behind it is a fixed demonstration set — no website is contacted.
+                Enter any public website address to trigger a live DPDP Act compliance audit.
+                Our engine crawls same-origin pages, detects tracking cookies, evaluates consent mechanisms, and compiles verifiable statutory evidence.
               </p>
             </div>
             <DemoScanner />

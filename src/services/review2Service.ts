@@ -1,6 +1,12 @@
 import { apiGet, apiPost } from "@/services/http";
 import type { Review2Assessment } from "@/lib/review2";
-import type { AssessmentHistoryItem, LiveAssessment, LiveEvidence } from "@/types/liveAssessment";
+import type {
+  AssessmentComparison,
+  AssessmentHistoryItem,
+  DashboardOverview,
+  LiveAssessment,
+  LiveEvidence,
+} from "@/types/liveAssessment";
 import { setMode } from "@/services/mode";
 
 export interface Review2Health {
@@ -43,5 +49,10 @@ export const review2Service = {
   evidence: (assessmentId?: string) =>
     apiGet<{ items: LiveEvidence[] }>(
       assessmentId ? `/evidence?assessment_id=${encodeURIComponent(assessmentId)}` : "/evidence",
+    ),
+  overview: () => apiGet<DashboardOverview>("/dashboard/overview"),
+  compare: (a: string, b: string) =>
+    apiGet<AssessmentComparison>(
+      `/assessments/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`,
     ),
 };

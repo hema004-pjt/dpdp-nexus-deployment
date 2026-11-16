@@ -18,7 +18,9 @@ export async function GET() {
         "Content-Type": "application/vnd.android.package-archive",
         "Content-Disposition": 'attachment; filename="dpdp-nexus.apk"',
         "Content-Length": stat.size.toString(),
-        "Cache-Control": "public, max-age=3600",
+        "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
+        "Pragma": "no-cache",
+        "Expires": "0",
       },
     });
   } catch (err: unknown) {

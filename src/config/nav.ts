@@ -206,6 +206,7 @@ export const publicNav: PublicNavItem[] = [
     ],
   },
   { label: "DPDP Explorer", href: routes.publicExplorer },
+  { label: "Download App", href: "/download" },
   { label: "Resources", href: routes.resources },
 ];
 

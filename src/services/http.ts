@@ -5,7 +5,7 @@
  * frontend performs network I/O: one base URL, one auth header, one error
  * shape. Services call `apiGet` / `apiPost`; no component ever calls fetch.
  */
-import { API_BASE } from "@/config/api";
+import { API_BASE, getApiBase } from "@/config/api";
 
 const TOKEN_KEY = "dpdp-nexus-access-token";
 const REFRESH_KEY = "dpdp-nexus-refresh-token";
@@ -127,7 +127,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    const base = getApiBase();
+    response = await fetch(`${base}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),

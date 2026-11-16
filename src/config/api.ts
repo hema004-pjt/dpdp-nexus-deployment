@@ -5,9 +5,28 @@
  * it will call once the backend exists. Nothing else in the app
  * references URLs, so swapping adapters for HTTP is a local change.
  */
-export const API_BASE = (
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1"
-).replace(/\/+$/, "");
+/**
+ * Production dynamic resolution of API Base URL:
+ * - When running in the browser on ANY device (localhost, mobile on Wi-Fi, or cloud),
+ *   uses relative path `/api/v1` which routes through Next.js proxy to the backend.
+ * - When running on SSR or external client, uses env variable or localhost fallback.
+ */
+export function getApiBase(): string {
+  if (typeof window !== "undefined") {
+    const envBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+    if (envBase && !envBase.includes("localhost") && !envBase.includes("127.0.0.1")) {
+      return envBase.replace(/\/+$/, "");
+    }
+    return "/api/v1";
+  }
+  return (
+    process.env.INTERNAL_API_BASE_URL ??
+    process.env.NEXT_PUBLIC_API_BASE_URL ??
+    "http://127.0.0.1:8000/api/v1"
+  ).replace(/\/+$/, "");
+}
+
+export const API_BASE = getApiBase();
 
 export const endpoints = {
   auth: {

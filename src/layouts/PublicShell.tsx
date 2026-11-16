@@ -108,7 +108,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
 
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle className="hidden sm:grid" />
-            <a href="/dpdp-nexus.apk" download="dpdp-nexus.apk" className="hidden md:inline-flex">
+            <a href="/api/download/apk" download="dpdp-nexus.apk" className="hidden md:inline-flex">
               <Button size="sm" variant="secondary" iconLeft={<Smartphone className="h-4 w-4 text-emerald" />}>
                 Mobile App (APK)
               </Button>
@@ -173,7 +173,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
                   Sign In
                 </Link>
                 <a
-                  href="/dpdp-nexus.apk"
+                  href="/api/download/apk"
                   download="dpdp-nexus.apk"
                   className="flex items-center gap-2 rounded-md bg-emerald/10 px-3 py-2.5 text-sm font-medium text-emerald hover:bg-emerald/20"
                 >
@@ -206,7 +206,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
                 { label: "Privacy Intelligence", href: routes.solutionPrivacyIntelligence },
                 { label: "Consent", href: routes.solutionConsent },
                 { label: "Run a scan", href: routes.scan },
-                { label: "Android Mobile App (APK)", href: "/dpdp-nexus.apk" },
+                { label: "Android Mobile App (APK)", href: "/api/download/apk" },
                 { label: "Browser Extension (ZIP)", href: "/extension.zip" },
               ]}
             />

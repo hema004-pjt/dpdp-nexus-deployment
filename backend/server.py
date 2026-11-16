@@ -42,7 +42,7 @@ SCHEMA = ROOT / "schema.sql"
 
 MAX_PAGES = int(os.getenv("NEXUS_MAX_PAGES", "10"))
 PORT = int(os.getenv("PORT", "8000").strip())
-HOST = os.getenv("HOST", "127.0.0.1").strip()
+HOST = os.getenv("HOST", "0.0.0.0").strip()
 USER_AGENT = "DPDP-Nexus-Compliance-Engine/3.0"
 MAX_RESPONSE_BYTES = int(os.getenv("NEXUS_MAX_RESPONSE_BYTES", "1000000"))
 MAX_REDIRECTS = int(os.getenv("NEXUS_MAX_REDIRECTS", "5"))

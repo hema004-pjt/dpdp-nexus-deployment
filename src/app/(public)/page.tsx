@@ -21,7 +21,7 @@ import { DemoScanner } from "@/features/landing/DemoScanner";
 import { NexusCore } from "@/features/landing/NexusCore";
 import { OpeningSequence } from "@/features/landing/OpeningSequence";
 import { ScrollStory } from "@/features/landing/ScrollStory";
-import { PrivacyGlobe3D } from "@/components/viz/PrivacyGlobe3D";
+import { ClientGlobeWrapper } from "@/components/viz/ClientGlobeWrapper";
 
 const AUDIENCES = [
   {
@@ -159,7 +159,7 @@ export default function LandingPage() {
 
           <Reveal delay={0.12}>
             <div className="flex flex-col items-center">
-              <PrivacyGlobe3D />
+              <ClientGlobeWrapper />
             </div>
           </Reveal>
         </div>

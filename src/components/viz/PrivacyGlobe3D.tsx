@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { NexusCore } from "@/features/landing/NexusCore";
 
 interface PrivacyGlobe3DProps {
   className?: string;
@@ -32,12 +33,24 @@ function latLonToVector3(lat: number, lon: number, radius: number): THREE.Vector
 
 export function PrivacyGlobe3D({ className = "" }: PrivacyGlobe3DProps) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const [activeHub, setActiveHub] = useState<string>("National Privacy Mesh — Live Monitoring");
-  const [stats, setStats] = useState({ scanned: "1,420+", threats: "0 Critical", compliance: "94.2%" });
+  const [webglSupported, setWebglSupported] = useState<boolean>(true);
 
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
+
+    // Check WebGL availability
+    try {
+      const testCanvas = document.createElement("canvas");
+      const gl = testCanvas.getContext("webgl") || testCanvas.getContext("experimental-webgl");
+      if (!gl) {
+        setWebglSupported(false);
+        return;
+      }
+    } catch {
+      setWebglSupported(false);
+      return;
+    }
 
     const width = container.clientWidth || 480;
     const height = container.clientHeight || 480;
@@ -50,11 +63,12 @@ export function PrivacyGlobe3D({ className = "" }: PrivacyGlobe3DProps) {
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height);
       container.appendChild(renderer.domElement);
     } catch (e) {
       console.warn("WebGL not available for 3D Globe:", e);
+      setWebglSupported(false);
       return;
     }
 
@@ -308,6 +322,10 @@ export function PrivacyGlobe3D({ className = "" }: PrivacyGlobe3DProps) {
       renderer.dispose();
     };
   }, []);
+
+  if (!webglSupported) {
+    return <NexusCore className={className} />;
+  }
 
   return (
     <div className={`relative flex flex-col items-center justify-center ${className}`}>

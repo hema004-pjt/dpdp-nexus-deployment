@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DPDP Nexus — AI Privacy Intelligence & Compliance Platform</title>
+  <link rel="icon" type="image/png" href="/static/downloads/icon.png">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="top-navbar">
+    <a href="#" class="brand-container" onclick="switchView('dashboard'); return false;">
+      <div class="brand-icon">🛡️</div>
+      <div>
+        <div class="brand-title">DPDP <span>NEXUS</span></div>
+        <div class="brand-subtitle">AI Privacy Intelligence Platform</div>
+      </div>
+    </a>
+
+    <div class="nav-actions">
+      <div class="status-pill" id="engine-status">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="status-text">Connecting...</span>
+      </div>
+      <a href="/docs" target="_blank" class="btn-docs">API Swagger Docs ↗</a>
+      <button class="btn btn-primary btn-sm" onclick="switchView('scanner')">⚡ Run Website Audit</button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+      <div class="sidebar-heading">Compliance Suite</div>
+      <button class="nav-tab active" id="tab-dashboard" onclick="switchView('dashboard')">
+        <span class="nav-tab-icon">📊</span> Dashboard
+      </button>
+      <button class="nav-tab" id="tab-scanner" onclick="switchView('scanner')">
+        <span class="nav-tab-icon">⚡</span> Live Scanner
+      </button>
+      <button class="nav-tab" id="tab-history" onclick="switchView('history')">
+        <span class="nav-tab-icon">📜</span> Audit History
+      </button>
+
+      <div class="sidebar-heading">Privacy Intelligence</div>
+      <button class="nav-tab" id="tab-evidence" onclick="switchView('evidence')">
+        <span class="nav-tab-icon">🔬</span> Evidence Vault
+      </button>
+      <button class="nav-tab" id="tab-reports" onclick="switchView('reports')">
+        <span class="nav-tab-icon">📑</span> Reports Hub
+      </button>
+      <button class="nav-tab" id="tab-remediation" onclick="switchView('remediation')">
+        <span class="nav-tab-icon">🛠️</span> Remediation
+      </button>
+
+      <div class="sidebar-heading">Statutory & AI</div>
+      <button class="nav-tab" id="tab-rights" onclick="switchView('rights')">
+        <span class="nav-tab-icon">⚖️</span> Citizen Rights (11–13)
+      </button>
+      <button class="nav-tab" id="tab-assistant" onclick="switchView('assistant')">
+        <span class="nav-tab-icon">🤖</span> AI Privacy Assistant
+      </button>
+      <button class="nav-tab" id="tab-agents" onclick="switchView('agents')">
+        <span class="nav-tab-icon">🌐</span> Agent Telemetry
+      </button>
+      <button class="nav-tab" id="tab-downloads" onclick="switchView('downloads')">
+        <span class="nav-tab-icon">📥</span> Downloads
+      </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="content-area">
+
+      <!-- ================================================================= -->
+      <!-- VIEW 1: DASHBOARD                                                 -->
+      <!-- ================================================================= -->
+      <section class="view-section active" id="view-dashboard">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Executive Privacy Readiness</h1>
+            <p class="view-desc">Continuous posture assessment and statutory alignment with India's Digital Personal Data Protection Act, 2023.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="loadDashboard()">🔄 Refresh Telemetry</button>
+        </div>
+
+        <!-- Score Dial Banner -->
+        <div class="score-banner">
+          <div class="score-dial-container">
+            <svg viewBox="0 0 140 140" class="score-svg">
+              <circle cx="70" cy="70" r="58" class="score-dial-bg"></circle>
+              <circle cx="70" cy="70" r="58" class="score-dial-fill" id="dashboard-dial" stroke="#10b981" stroke-dasharray="364.4" stroke-dashoffset="80"></circle>
+            </svg>
+            <div class="score-dial-text">
+              <span class="score-num" id="dash-score-num">88</span>
+              <span class="score-max">/ 100</span>
+            </div>
+          </div>
+          <div class="score-info">
+            <div class="score-heading">
+              <span id="dash-risk-label">Low Risk Posture</span>
+              <span class="badge badge-emerald" id="dash-risk-pill">Compliant</span>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.88rem; max-width: 650px; line-height: 1.5;">
+              Statutory verification evaluated across notice transparency (Sec 5), itemized consent (Sec 6), children data protection (Sec 9), and security safeguards (Sec 8). Active data tracking monitoring is operational.
+            </p>
+          </div>
+        </div>
+
+        <!-- KPI Metrics Grid -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-val" style="color: var(--emerald);" id="kpi-rules">20 / 20</span>
+            <span class="kpi-lbl">Statutory Rules Evaluated</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-val" style="color: var(--blue);" id="kpi-audits">18</span>
+            <span class="kpi-lbl">Audits Conducted</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-val" style="color: var(--amber);" id="kpi-sla">100%</span>
+            <span class="kpi-lbl">72h SLA Adherence</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-val" style="color: var(--emerald);">Sec 13</span>
+            <span class="kpi-lbl">DPO Channel Active</span>
+          </div>
+        </div>
+
+        <!-- Statutory Pillars Summary -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🛡️ DPDP Act 2023 Statutory Checkpoints</div>
+            <span class="badge badge-blue">Mandatory Framework</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;" id="statutory-pillars-list">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+
+        <!-- Recent Audits Table -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📜 Recent Website Audits</div>
+            <button class="btn btn-secondary btn-sm" onclick="switchView('history')">View All</button>
+          </div>
+          <div class="data-table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Target Domain</th>
+                  <th>Score</th>
+                  <th>Risk Band</th>
+                  <th>Pages</th>
+                  <th>Timestamp</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dash-recent-audits">
+                <tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 20px;">Loading audits...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 2: LIVE SCANNER                                              -->
+      <!-- ================================================================= -->
+      <section class="view-section" id="view-scanner">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Public Website Privacy Scanner</h1>
+            <p class="view-desc">Deep crawler inspection with automated SSRF prevention, DOM analysis, tracker classification, and Section-by-Section DPDP rule verification.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">⚡ Audit Target URL</div>
+            <span class="badge badge-emerald">Engine v4.1 Active</span>
+          </div>
+
+          <div class="input-row">
+            <input type="url" id="scanner-url-input" class="text-input" placeholder="https://example.com" value="https://example.com">
+            <button class="btn btn-primary" id="btn-start-scan" onclick="startScan()">Analyze Website</button>
+          </div>
+
+          <div style="font-size: 0.75rem; color: var(--text-dim); margin-top: 6px;">
+            Quick Presets:
+          </div>
+          <div class="pill-group">
+            <button class="pill-btn" onclick="setScanUrl('https://example.com')">example.com</button>
+            <button class="pill-btn" onclick="setScanUrl('https://anvayaretail.in')">Anvaya Retail</button>
+            <button class="pill-btn" onclick="setScanUrl('https://flipkart.com')">Flipkart</button>
+            <button class="pill-btn" onclick="setScanUrl('https://razorpay.com')">Razorpay</button>
+            <button class="pill-btn" onclick="setScanUrl('https://zeptonow.com')">Zepto</button>
+          </div>
+        </div>
+
+        <!-- Scan Progress Indicator -->
+        <div class="card" id="scan-progress-card" style="display: none;">
+          <div style="text-align: center; padding: 24px 0;">
+            <div style="font-size: 2.2rem; margin-bottom: 12px; animation: spin 2s infinite linear;">⚡</div>
+            <div style="font-size: 1.1rem; font-weight: 700;" id="scan-stage-text">Connecting to Target...</div>
+            <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px;" id="scan-sub-text">Inspecting domain for privacy disclosures and tracking telemetry</div>
+            <div style="max-width: 450px; margin: 18px auto 0 auto; height: 6px; background: var(--bg-surface); border-radius: 999px; overflow: hidden;">
+              <div id="scan-progress-bar" style="width: 25%; height: 100%; background: var(--emerald); transition: width 0.4s;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scan Results -->
+        <div id="scan-results-card" style="display: none;">
+          <div class="score-banner" style="margin-bottom: 20px;">
+            <div class="score-dial-container">
+              <svg viewBox="0 0 140 140" class="score-svg">
+                <circle cx="70" cy="70" r="58" class="score-dial-bg"></circle>
+                <circle cx="70" cy="70" r="58" class="score-dial-fill" id="scan-result-dial" stroke="#10b981" stroke-dasharray="364.4" stroke-dashoffset="0"></circle>
+              </svg>
+              <div class="score-dial-text">
+                <span class="score-num" id="scan-result-score">--</span>
+                <span class="score-max">/ 100</span>
+              </div>
+            </div>
+            <div class="score-info">
+              <div class="score-heading">
+                <span id="scan-result-target">Target Domain</span>
+                <span class="badge badge-emerald" id="scan-result-band">COMPLIANT</span>
+              </div>
+              <p style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.5;" id="scan-result-summary">
+                Assessment complete. Evaluated against 20 DPDP criteria.
+              </p>
+              <div style="margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn btn-primary btn-sm" onclick="previewCurrentReport()">📑 View Formal Docket Report</button>
+                <button class="btn btn-secondary btn-sm" onclick="switchView('evidence')">🔬 Inspect Evidence Digest</button>
+                <button class="btn btn-secondary btn-sm" onclick="downloadCurrentJson()">💾 Export Raw JSON</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Statutory Rules Breakdown -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📋 Evaluated DPDP Statutory Criteria</div>
+              <span class="badge badge-blue" id="scan-rules-count">20 Criteria</span>
+            </div>
+            <div class="data-table-container">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Statutory Ref</th>
+                    <th>Requirement Title</th>
+                    <th>Status</th>
+                    <th>Compliance Score</th>
+                  </tr>
+                </thead>
+                <tbody id="scan-rules-table-body">
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Identified Findings -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🔍 Identified Findings & Remediation Roadmap</div>
+              <span class="badge badge-amber" id="scan-findings-count">0 Gaps</span>
+            </div>
+            <div id="scan-findings-list">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 3: AUDIT HISTORY                                             -->
+      <!-- ================================================================= -->
+      <section class="view-section" id="view-history">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Assessment History & Records</h1>
+            <p class="view-desc">Full immutable record of all website compliance assessments stored in the SQLite vault.</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="loadHistory()">🔄 Refresh History</button>
+        </div>
+
+        <div class="card">
+          <div class="data-table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Assessment ID</th>
+                  <th>Target URL</th>
+                  <th>Score</th>
+                  <th>Risk Band</th>
+                  <th>Pages</th>
+                  <th>Created At</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="history-table-body">
+                <tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">Loading assessment history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 4: EVIDENCE VAULT & DIGITAL TWIN                             -->
+      <!-- ================================================================= -->
+      <section class="view-section" id="view-evidence">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Evidence Vault & Privacy X-Ray</h1>
+            <p class="view-desc">Cryptographically hashed DOM elements, network requests, tracking scripts, and cookie disclosures.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🧬 Privacy X-Ray (Data Collection Taxonomy)</div>
+            <span class="badge badge-blue">Observable Signals</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;" id="xray-grid">
+            <div class="kpi-card">
+              <span class="kpi-val" style="color: var(--emerald);">3</span>
+              <span class="kpi-lbl">Personal Data Inputs</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-val" style="color: var(--amber);">2</span>
+              <span class="kpi-lbl">Third-Party Analytics</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-val" style="color: var(--emerald);">TLS 1.3</span>
+              <span class="kpi-lbl">Transport Encryption</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-val" style="color: var(--blue);">Itemized</span>
+              <span class="kpi-lbl">Consent Architecture</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">🔒 Cryptographic Evidence Records</div>
+            <span class="badge badge-emerald">SHA-256 Verified</span>
+          </div>
+          <div class="data-table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Source URL</th>
+                  <th>Evidence Summary</th>
+                  <th>SHA-256 Digest</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="evidence-table-body">
+                <tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 24px;">Loading evidence vault...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 5: REPORTS HUB                                               -->
+      <!-- ================================================================= -->
+      <section class="view-section" id="view-reports">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Statutory Compliance Reports Hub</h1>
+            <p class="view-desc">Generate consulting-grade, 8-section audit dockets formatted for board presentations and regulatory submissions.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📑 Official DPDP Act 2023 Compliance Docket</div>
+            <span class="badge badge-emerald">Print-Ready A4</span>
+          </div>
+          <p style="color: var(--text-muted); font-size: 0.88rem; line-height: 1.6; margin-bottom: 16px;">
+            The DPDP Nexus Compliance Docket includes:
+            <b>(1) Formal Cover Page</b> with SVG score ring, <b>(2) Executive Summary</b>, <b>(3) Crawler Methodology</b>,
+            <b>(4) 20-Criteria Statutory Requirements Matrix</b>, <b>(5) Deep Finding Specifications</b>,
+            <b>(6) Section 33 Financial Penalty Exposure Analysis</b>, <b>(7) 30-60-90 Day Remediation Roadmap</b>, and <b>(8) Statutory Limitations</b>.
+          </p>
+
+          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <button class="btn btn-primary" onclick="previewCurrentReport()">👁️ Preview Live Docket Modal</button>
+            <button class="btn btn-secondary" onclick="openReportInNewTab()">↗️ Open Full Page for Print / PDF</button>
+            <button class="btn btn-secondary" onclick="downloadReportHtml()">💾 Download HTML File</button>
+          </div>
+        </div>
+
+        <!-- Available Report Definitions -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">📚 Available Report Profiles</div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px;">
+            <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px;">
+              <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 4px;">Executive Privacy Posture Summary</div>
+              <div style="font-size: 0.75rem; color: var(--emerald); font-weight: 600; margin-bottom: 8px;">Audience: Board of Directors & General Counsel</div>
+              <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">High-level summary of statutory readiness, risk distributions, and capital exposure under DPDP Section 33.</p>
+            </div>
+            <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px;">
+              <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 4px;">Technical Evidence & Audit Docket</div>
+              <div style="font-size: 0.75rem; color: var(--blue); font-weight: 600; margin-bottom: 8px;">Audience: Data Protection Officer & IT Architects</div>
+              <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">Cryptographically signed DOM evidence digests, tracker inventories, and remediation code snippets.</p>
+            </div>
+            <div style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 16px;">
+              <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 4px;">DPBI Regulatory Filing Docket</div>
+              <div style="font-size: 0.75rem; color: var(--purple); font-weight: 600; margin-bottom: 8px;">Audience: Regulatory Board Personnel</div>
+              <p style="font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">Formal compliance documentation verifying adherence to notice (Sec 5), consent (Sec 6), and grievances (Sec 13).</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 6: REMEDIATION & GOVERNANCE                                  -->
+      <!-- ================================================================= -->
+      <section class="view-section" id="view-remediation">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Remediation Roadmap & Tasks</h1>
+            <p class="view-desc">Engineering tasks generated automatically from detected compliance gaps.</p>
+          </div>
+        </div>
+
+        <div id="remediation-tasks-list">
+          <!-- Populated via JS -->
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 7: CITIZEN RIGHTS & GRIEVANCE (SEC 11–13)                    -->
+      <!-- ================================================================= -->
+      <section class="view-section" id="view-rights">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Data Principal Rights & Grievance Redressal</h1>
+            <p class="view-desc">Statutory channels for citizen rights enforcement under Sections 11, 12, and 13 of the DPDP Act 2023.</p>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">⚖️ Exercise Statutory Rights</div>
+            </div>
+            <div style="margin-bottom: 12px;">
+              <button class="btn btn-secondary" style="width: 100%; justify-content: flex-start; margin-bottom: 8px;" onclick="fileRightsRequest('Section 11: Right to Access Summary')">
+                📄 Section 11 — Access Summary of Personal Data
+              </button>
+              <button class="btn btn-secondary" style="width: 100%; justify-content: flex-start; margin-bottom: 8px;" onclick="fileRightsRequest('Section 12: Right to Correction & Erasure')">
+                🗑️ Section 12 — Correction & Erasure Request
+              </button>
+              <button class="btn btn-secondary" style="width: 100%; justify-content: flex-start;" onclick="fileRightsRequest('Section 14: Right to Nominate Representative')">
+                👤 Section 14 — Nominate Beneficiary Representative
+              </button>
+            </div>
+            <p style="font-size: 0.78rem; color: var(--text-dim); line-height: 1.4;">
+              Data fiduciaries must acknowledge and fulfill verified principal requests without unreasonable delay under statutory guidelines.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🛡️ Data Protection Officer (DPO) Channel</div>
+              <span class="badge badge-emerald">Sec 13 Active</span>
+            </div>
+            <div style="font-size: 0.85rem; line-height: 1.8; color: var(--text-muted); margin-bottom: 14px;">
+              <div><strong>Designated DPO:</strong> Data Protection Officer</div>
+              <div><strong>Statutory Email:</strong> grievance@dpdpnexus.internal</div>
+              <div><strong>Response SLA:</strong> Within 72 Hours Mandatory</div>
+              <div><strong>Appeals Body:</strong> Data Protection Board of India (DPBI)</div>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="alert('Statutory Grievance ticket created. Tracking token dispatched to DPO queue.')">File Formal Grievance</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 8: AI PRIVACY ASSISTANT                                      -->
+      <!-- ================================================================= -->
+      <section class="view-section" id="view-assistant">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Agentic AI Compliance Assistant</h1>
+            <p class="view-desc">Semantic reasoning engine grounded in the DPDP Act 2023 and live assessment telemetry.</p>
+          </div>
+        </div>
+
+        <div class="card" style="height: 550px; display: flex; flex-direction: column;">
+          <div style="flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px;" id="chat-messages-container">
+            <div style="background: var(--bg-surface); padding: 14px; border-radius: var(--radius-sm); border-left: 3px solid var(--emerald); font-size: 0.85rem; line-height: 1.5;">
+              <strong>🛡️ DPDP Nexus AI:</strong> Welcome. I am the DPDP Nexus Compliance Intelligence Agent. Ask me anything regarding the DPDP Act 2023, your website audit findings, or remediation directives.
+            </div>
+          </div>
+
+          <div style="padding-top: 12px; border-top: 1px solid var(--border-color);">
+            <div class="pill-group" style="margin-bottom: 10px;">
+              <button class="pill-btn" onclick="sendQuickPrompt('What are our critical compliance gaps?')">What are our critical gaps?</button>
+              <button class="pill-btn" onclick="sendQuickPrompt('Explain Section 9 children data requirements.')">Explain Section 9 children data</button>
+              <button class="pill-btn" onclick="sendQuickPrompt('What is the maximum penalty under Section 33?')">Section 33 penalty tiers</button>
+            </div>
+            <div class="input-row" style="margin-bottom: 0;">
+              <input type="text" id="assistant-input" class="text-input" placeholder="Ask a compliance or statutory question..." onkeydown="if(event.key==='Enter') sendAssistantMessage()">
+              <button class="btn btn-primary" onclick="sendAssistantMessage()">Ask Agent</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 9: MULTI-AGENT TELEMETRY                                     -->
+      <!-- ================================================================= -->
+      <section class="view-section" id="view-agents">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Specialized AI Compliance Agents</h1>
+            <p class="view-desc">10 autonomous agent personas collaborating to evaluate statutory criteria and synthesize findings.</p>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;" id="agents-grid">
+          <!-- Populated via JS -->
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 10: DOWNLOADS                                                -->
+      <!-- ================================================================= -->
+      <section class="view-section" id="view-downloads">
+        <div class="view-header">
+          <div>
+            <h1 class="view-title">Deliverables & Downloads</h1>
+            <p class="view-desc">Verified packages, browser extensions, mobile APK, and platform archives ready for immediate deployment.</p>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+          <!-- Card 1: Chrome Extension -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🌐 Chrome Browser Extension</div>
+              <span class="badge badge-emerald">Manifest V3</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
+              Real-time in-browser privacy inspector. Analyzes DOM disclosures, tracking scripts, and cookies with automatic cloud/local sync.
+            </p>
+            <a href="/downloads/DPDP-NEXUS-CHROME-EXTENSION.zip" class="btn btn-primary" style="width: 100%; text-decoration: none;">
+              📥 Download Chrome Extension (.zip)
+            </a>
+          </div>
+
+          <!-- Card 2: Edge Extension -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">🌐 Microsoft Edge Extension</div>
+              <span class="badge badge-blue">Store Ready</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
+              Pre-configured Manifest V3 extension package verified for Microsoft Edge with instant toolbar auditing.
+            </p>
+            <a href="/downloads/DPDP-NEXUS-EDGE-EXTENSION.zip" class="btn btn-blue" style="width: 100%; text-decoration: none;">
+              📥 Download Edge Extension (.zip)
+            </a>
+          </div>
+
+          <!-- Card 3: Android APK -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📱 Android Native App</div>
+              <span class="badge badge-emerald">Signed APK</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
+              Fully signed Android application with native WebView, bottom navigation, and on-device offline audit engine.
+            </p>
+            <a href="/downloads/DPDP-NEXUS-ANDROID.apk" class="btn btn-secondary" style="width: 100%; text-decoration: none;">
+              📥 Download Android APK (~1.68 MB)
+            </a>
+          </div>
+
+          <!-- Card 4: Complete Platform Source -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📦 Complete Platform Archive</div>
+              <span class="badge badge-purple">Full Source</span>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 16px;">
+              Complete archive containing the FastAPI engine, SQLite database vault, browser extensions, and deployment manifests.
+            </p>
+            <a href="/downloads/DPDP-NEXUS-COMPLETE.zip" class="btn btn-secondary" style="width: 100%; text-decoration: none;">
+              📥 Download Platform ZIP
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Report Modal Live Preview -->
+  <div class="modal-overlay" id="report-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div style="font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 8px;">
+          <span>📑</span> Official DPDP Act 2023 Compliance Docket Preview
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary btn-sm" onclick="printReportIframe()">🖨️ Print / Save PDF</button>
+          <button class="btn btn-secondary btn-sm" onclick="downloadReportHtml()">💾 Download HTML</button>
+          <button class="btn btn-primary btn-sm" onclick="closeReportModal()">✕ Close</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <iframe id="report-iframe" class="modal-iframe"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast Container -->
+  <div id="toast-container" style="position: fixed; bottom: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 8px;"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

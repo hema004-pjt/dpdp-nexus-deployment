@@ -29,6 +29,11 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  // Do not intercept API routes, health checks, or non-http protocols
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/health') || !url.protocol.startsWith('http')) {
+    return;
+  }
   event.respondWith(
     fetch(event.request).catch(() => {
       return caches.match(event.request);

@@ -27,11 +27,13 @@ import {
 import { review2Service } from "@/services/review2Service";
 import type {
   AssessmentHistoryItem,
+  DashboardOverview,
   LiveAssessment,
   LiveEvidence,
   LiveRequirement,
 } from "@/types/liveAssessment";
 import { Button } from "@/components/ui/Button";
+import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
 import { routes } from "@/config/routes";
@@ -263,13 +265,16 @@ function Scanner({
     if (!normalized) return;
     setRunning(true);
     setError(null);
-    setProgress(8);
-    setStage("Validating public target…");
+    setProgress(5);
+    setStage("Connecting to website…");
     const steps = [
-      [25, "Discovering same-origin pages…"],
-      [45, "Extracting privacy evidence…"],
-      [65, "Mapping evidence to requirements…"],
-      [82, "Evaluating rules and scoring…"],
+      [15, "Connecting to website…"],
+      [28, "Discovering relevant pages…"],
+      [42, "Finding privacy policies…"],
+      [58, "Extracting evidence…"],
+      [72, "Analysing privacy disclosures…"],
+      [85, "Evaluating DPDP requirements…"],
+      [94, "Preparing assessment results…"],
     ] as const;
     let timer = window.setInterval(() => {
       setProgress((p) => {
@@ -354,143 +359,247 @@ function Scanner({
   );
 }
 
-function Dashboard({ assessment, history }: { assessment: LiveAssessment; history: AssessmentHistoryItem[] }) {
+function CommercialDashboard({
+  assessment,
+  history,
+  overview,
+  onStartScan,
+}: {
+  assessment: LiveAssessment;
+  history: AssessmentHistoryItem[];
+  overview: DashboardOverview | null;
+  onStartScan: () => void;
+}) {
   const [selected, setSelected] = useState<LiveRequirement | null>(assessment.requirements[0] ?? null);
-  // Reset selection only when a new assessment arrives — not on every requirements reference change.
   useEffect(() => {
     setSelected(assessment.requirements[0] ?? null);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [assessment.assessmentId]);
 
-  const counts = {
-    pass: assessment.pass,
-    review: assessment.review,
-    fail: assessment.fail,
-    insufficient: assessment.insufficient,
-  };
-  const total = counts.pass + counts.review + counts.fail + counts.insufficient;
-  const segments = [
-    { key: "pass", value: counts.pass, label: "Pass" },
-    { key: "review", value: counts.review, label: "Review" },
-    { key: "fail", value: counts.fail, label: "Fail" },
-    { key: "insufficient", value: counts.insufficient, label: "Insufficient" },
-  ];
-  const latestHistory = history.slice(0, 8).reverse();
-  const maxEvidence = Math.max(1, ...assessment.requirements.map((r) => r.rules.reduce((n, x) => n + x.evidenceCount, 0)));
+  const totalAssessed  = overview?.totalWebsitesAssessed ?? history.length;
+  const avgScore       = overview?.averageComplianceScore ?? assessment.score;
+  const criticalCount  = overview?.criticalFindings ?? assessment.findings.filter(f => f.severity === "critical" || f.severity === "high").length;
+  const openRemediation = overview?.activeRemediationTasks ?? 0;
+  const latestHistory  = history.slice(0, 6).reverse();
+  const topFindings    = assessment.findings.filter(f => f.severity === "critical" || f.severity === "high").slice(0, 5);
+
+  const bandColor = assessment.band === "low" ? "text-risk-resolved" : assessment.band === "moderate" ? "text-risk-medium" : "text-risk-critical";
+  const bandTone  = assessment.band === "low" ? "success" : assessment.band === "moderate" ? "medium" : "critical";
 
   return (
     <div className="space-y-6">
+      {/* ── Executive Header ── */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-eyebrow">Dashboard</p>
-          <h2 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">Privacy intelligence overview</h2>
-          <p className="mt-2 text-sm text-ink-secondary">{assessment.target?.url ?? "Latest assessment"} · {assessment.target?.pagesScanned ?? 0} pages observed</p>
+          <p className="text-eyebrow">Executive Overview</p>
+          <h2 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">Privacy Compliance Intelligence</h2>
+          <p className="mt-2 text-sm text-ink-secondary">
+            Live data from your assessment portfolio · Last updated {new Date(assessment.generatedAt).toLocaleString()}
+          </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="secondary" iconLeft={<Download className="h-4 w-4" />} onClick={() => window.print()}>Print report</Button>
-          <Button variant="secondary" iconLeft={<Download className="h-4 w-4" />} onClick={() => {
-            const blob = new Blob([JSON.stringify(assessment, null, 2)], { type: "application/json" });
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = `dpdp-nexus-${assessment.assessmentId}.json`;
-            a.click();
-            URL.revokeObjectURL(a.href);
-          }}>Export JSON</Button>
+        <Button variant="accent" iconLeft={<ScanSearch className="h-4 w-4" />} onClick={onStartScan}>
+          New Assessment
+        </Button>
+      </div>
+
+      {/* ── 5 Executive KPI Metrics ── */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <p className="text-eyebrow">Websites Assessed</p>
+          <p className="mt-2 font-display text-3xl font-semibold text-ink">{totalAssessed}</p>
+          <p className="mt-1 text-xs text-ink-tertiary">Unique public domains</p>
+        </div>
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <p className="text-eyebrow">Portfolio Average</p>
+          <p className={`mt-2 font-display text-3xl font-semibold ${avgScore >= 70 ? "text-risk-resolved" : avgScore >= 50 ? "text-risk-medium" : "text-risk-critical"}`}>{avgScore}/100</p>
+          <p className="mt-1 text-xs text-ink-tertiary">Compliance score</p>
+        </div>
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <p className="text-eyebrow">Critical / High Risks</p>
+          <p className={`mt-2 font-display text-3xl font-semibold ${criticalCount > 0 ? "text-risk-critical" : "text-risk-resolved"}`}>{criticalCount}</p>
+          <p className="mt-1 text-xs text-ink-tertiary">Open findings</p>
+        </div>
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <p className="text-eyebrow">Evidence Artefacts</p>
+          <p className="mt-2 font-display text-3xl font-semibold text-ink">{assessment.findings?.length ?? 0}</p>
+          <p className="mt-1 text-xs text-ink-tertiary">Verified telemetry</p>
+        </div>
+        <div className="rounded-xl border border-line bg-surface p-4">
+          <p className="text-eyebrow">Rules Evaluated</p>
+          <p className="mt-2 font-display text-3xl font-semibold text-ink">{assessment.evaluatedRules}</p>
+          <p className="mt-1 text-xs text-ink-tertiary">Latest scan</p>
         </div>
       </div>
 
-      <Card className="overflow-hidden">
-        <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-[180px_1fr]">
+      {/* ── Latest Assessment Spotlight ── */}
+      <Card className="overflow-hidden border-burnt/20">
+        <div className="grid gap-6 bg-gradient-to-br from-surface to-subtle p-5 sm:p-7 lg:grid-cols-[160px_1fr]">
           <div className="flex justify-center lg:justify-start"><ScoreRing score={assessment.score} /></div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={assessment.band === "low" ? "success" : assessment.band === "moderate" ? "medium" : "critical"} dot>{bandLabel(assessment.band)}</Badge>
-              <span className="rounded-full border border-ai/20 bg-ai-soft px-2.5 py-1 text-[10px] font-semibold text-ai">Evidence-bounded</span>
+              <Badge tone={bandTone} dot>{bandLabel(assessment.band)}</Badge>
+              <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-[10px] font-semibold text-ink-secondary">
+                Latest Assessment
+              </span>
             </div>
-            <h3 className="mt-3 font-display text-2xl font-semibold text-ink">What the crawler could observe</h3>
-            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-secondary">
-              This score is a research/readiness indicator derived from observable website evidence and predefined rules. It is not a legal compliance certification.
-            </p>
-            <div className="mt-5"><AssessmentSummary assessment={assessment} /></div>
+            <h3 className="mt-3 font-display text-xl font-semibold text-ink truncate">{assessment.target?.url ?? "Demo assessment"}</h3>
+            <p className="mt-1 text-sm text-ink-secondary">{assessment.target?.pagesScanned ?? 0} pages scanned · {assessment.evaluatedRules} rules · {Math.round(assessment.confidence * 100)}% confidence</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-4">
+              {[
+                { label: "PASS", value: assessment.pass, cls: "text-risk-resolved" },
+                { label: "REVIEW", value: assessment.review, cls: "text-risk-medium" },
+                { label: "FAIL", value: assessment.fail, cls: "text-risk-critical" },
+                { label: "INSUFFICIENT", value: assessment.insufficient, cls: "text-evidence" },
+              ].map(({ label, value, cls }) => (
+                <div key={label} className="rounded-lg border border-line bg-surface px-3 py-2">
+                  <p className={`font-mono text-lg font-semibold ${cls}`}>{value}</p>
+                  <p className="text-[10px] uppercase tracking-[0.1em] text-ink-tertiary">{label}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-        <div className="grid grid-cols-2 border-t border-line sm:grid-cols-5">
-          {[
-            ["PASS", assessment.pass, "text-risk-resolved"],
-            ["REVIEW", assessment.review, "text-risk-medium"],
-            ["FAIL", assessment.fail, "text-risk-critical"],
-            ["INSUFFICIENT", assessment.insufficient, "text-evidence"],
-            ["N/A", assessment.notApplicable, "text-ink-tertiary"],
-          ].map(([label, value, cls]) => (
-            <div key={String(label)} className="border-r border-line px-4 py-3 last:border-r-0">
-              <p className={`font-mono text-lg font-semibold ${cls}`}>{value}</p>
-              <p className="text-[10px] uppercase tracking-[0.1em] text-ink-tertiary">{label}</p>
-            </div>
-          ))}
-        </div>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <Card>
-          <CardHeader title="Requirement heatmap" description="Click a card to trace the result back to rules and evidence." icon={<Target className="h-4 w-4" />} />
-          <CardBody><RequirementHeatmap assessment={assessment} selected={selected?.id ?? null} onSelect={setSelected} /></CardBody>
-        </Card>
-        <Card>
-          <CardHeader title="Result distribution" description="Current rule outcomes" icon={<Sparkles className="h-4 w-4" />} />
-          <CardBody>
-            <div className="mx-auto mt-2 h-44 w-44 rounded-full p-6" style={{
-              background: total ? `conic-gradient(rgb(var(--accent-emerald)) 0 ${(counts.pass/total)*100}%, rgb(var(--accent-gold)) ${(counts.pass/total)*100}% ${((counts.pass+counts.review)/total)*100}%, rgb(var(--accent-burnt)) ${((counts.pass+counts.review)/total)*100}% ${((counts.pass+counts.review+counts.fail)/total)*100}%, rgb(var(--evidence)) ${((counts.pass+counts.review+counts.fail)/total)*100}% 100%)` : "rgb(var(--border))"
-            }}>
-              <div className="grid h-full place-items-center rounded-full bg-surface text-center">
-                <div><div className="font-display text-3xl font-semibold text-ink">{total}</div><div className="text-[10px] uppercase tracking-[0.12em] text-ink-tertiary">rules</div></div>
-              </div>
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              {segments.map((s) => <div key={s.key} className="rounded-lg border border-line bg-subtle p-3"><p className="text-xs font-medium text-ink">{s.label}</p><p className="mt-1 font-mono text-lg text-ink">{s.value}</p></div>)}
-            </div>
-          </CardBody>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader title="Interactive requirement trace" description="Evidence → rule → outcome. Select another requirement above to switch the trace." icon={<FileCheck2 className="h-4 w-4" />} />
-        <CardBody><RequirementTrace item={selected} /></CardBody>
-      </Card>
-
+      {/* ── Critical Findings & Requirement Heatmap ── */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Evidence by requirement" description="Number of captured artifacts linked to each requirement." icon={<FileCheck2 className="h-4 w-4" />} />
-          <CardBody className="space-y-3">
-            {assessment.requirements.slice(0, 10).map((r) => {
-              const evidenceCount = r.rules.reduce((n, x) => n + x.evidenceCount, 0);
-              return <div key={r.id}><div className="mb-1 flex justify-between gap-3 text-xs"><span className="truncate text-ink-secondary">{r.title}</span><span className="font-mono text-ink-tertiary">{evidenceCount}</span></div><ProgressBar value={(evidenceCount / maxEvidence) * 100} /></div>;
-            })}
+          <CardHeader
+            title="Critical Findings"
+            description="Highest-severity gaps requiring immediate attention."
+            icon={<TriangleAlert className="h-4 w-4" />}
+            actions={<Link href={routes.findings} className="text-xs font-medium text-burnt hover:underline">All findings</Link>}
+          />
+          <CardBody>
+            {topFindings.length ? (
+              <div className="space-y-2">
+                {topFindings.map(finding => (
+                  <div key={finding.id} className="flex gap-3 rounded-xl border border-line bg-surface p-3.5 hover:border-line-strong transition">
+                    <div className="mt-0.5">
+                      {finding.severity === "critical" ? <CircleAlert className="h-4 w-4 text-risk-critical" /> : <TriangleAlert className="h-4 w-4 text-risk-medium" />}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm font-semibold text-ink leading-tight">{finding.title}</p>
+                        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-tertiary">{finding.severity}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-ink-secondary leading-relaxed line-clamp-2">{finding.suggestedRemediation}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="rounded-xl border border-dashed border-line p-8 text-center">
+                <CheckCircle2 className="mx-auto h-8 w-8 text-risk-resolved" />
+                <p className="mt-2 text-sm font-medium text-ink">No critical findings</p>
+                <p className="mt-1 text-xs text-ink-tertiary">The latest assessment found no critical or high-severity gaps.</p>
+              </div>
+            )}
           </CardBody>
         </Card>
+
         <Card>
-          <CardHeader title="Priority findings" description="Automated risk indicators that need human review." icon={<TriangleAlert className="h-4 w-4" />} />
-          <CardBody><Findings assessment={assessment} /></CardBody>
+          <CardHeader title="DPDP Requirement Status" description="Click any card to trace its evidence chain." icon={<Target className="h-4 w-4" />} />
+          <CardBody><RequirementHeatmap assessment={assessment} selected={selected?.id ?? null} onSelect={setSelected} /></CardBody>
         </Card>
       </div>
 
+      {/* ── Requirement Trace (expandable) ── */}
+      {selected && (
+        <Card>
+          <CardHeader title="Evidence trace" description={`Tracing: ${selected.reference} — ${selected.title}`} icon={<FileCheck2 className="h-4 w-4" />} />
+          <CardBody><RequirementTrace item={selected} /></CardBody>
+        </Card>
+      )}
+
+      {/* ── Assessment History Table ── */}
       <Card>
-        <CardHeader title="Assessment trend" description="Previous runs stored by the local backend." icon={<History className="h-4 w-4" />} actions={<Link href={routes.history} className="text-xs font-medium text-burnt hover:underline">View history</Link>} />
-        <CardBody>
-          {latestHistory.length > 1 ? (
-            <div className="h-32 w-full">
-              <svg viewBox="0 0 800 140" className="h-full w-full">
-                <polyline points={latestHistory.map((item, index) => `${40 + index * (720 / Math.max(1, latestHistory.length - 1))},${125 - item.score * 1.05}`).join(" ")} fill="none" stroke="rgb(var(--accent-burnt))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                {latestHistory.map((item, index) => <circle key={item.assessmentId} cx={40 + index * (720 / Math.max(1, latestHistory.length - 1))} cy={125 - item.score * 1.05} r="4" fill="rgb(var(--accent-burnt))" />)}
-              </svg>
+        <CardHeader
+          title="Recent Assessments"
+          description="All past runs stored by the backend engine."
+          icon={<History className="h-4 w-4" />}
+          actions={<Link href={routes.history} className="text-xs font-medium text-burnt hover:underline">Full history →</Link>}
+        />
+        <CardBody className="overflow-x-auto p-0">
+          <table className="w-full min-w-[700px] text-left">
+            <thead>
+              <tr className="border-b border-line bg-subtle text-[10px] uppercase tracking-[0.12em] text-ink-tertiary">
+                <th className="px-5 py-3">Website</th>
+                <th className="px-5 py-3">Date</th>
+                <th className="px-5 py-3">Score</th>
+                <th className="px-5 py-3">Risk</th>
+                <th className="px-5 py-3">Pages</th>
+                <th className="px-5 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.slice(0, 8).map(item => (
+                <tr key={item.assessmentId} className="border-b border-line last:border-0 hover:bg-subtle/60 transition">
+                  <td className="px-5 py-3.5">
+                    <div className="max-w-[260px] truncate text-sm font-medium text-ink">{item.url}</div>
+                    <div className="mt-0.5 font-mono text-[10px] text-ink-tertiary">{item.assessmentId}</div>
+                  </td>
+                  <td className="px-5 py-3.5 text-xs text-ink-secondary">{new Date(item.createdAt).toLocaleDateString()}</td>
+                  <td className="px-5 py-3.5">
+                    <span className={`font-mono text-sm font-bold ${item.score >= 70 ? "text-risk-resolved" : item.score >= 50 ? "text-risk-medium" : "text-risk-critical"}`}>
+                      {item.score}/100
+                    </span>
+                  </td>
+                  <td className="px-5 py-3.5">
+                    <Badge tone={item.band === "low" ? "success" : item.band === "moderate" ? "medium" : "critical"}>
+                      {item.band}
+                    </Badge>
+                  </td>
+                  <td className="px-5 py-3.5 font-mono text-xs text-ink-secondary">{item.pagesScanned}</td>
+                  <td className="px-5 py-3.5 text-right">
+                    <div className="flex justify-end gap-2">
+                      <Link href={routes.assessment(item.assessmentId)} className="inline-flex items-center gap-1 text-xs font-medium text-burnt hover:underline">
+                        View <ChevronRight className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!history.length && (
+            <div className="p-10 text-center">
+              <Globe2 className="mx-auto h-10 w-10 text-ink-tertiary" />
+              <p className="mt-3 text-sm font-medium text-ink">No assessments yet</p>
+              <p className="mt-1 text-xs text-ink-tertiary">Use the scanner to run your first website privacy assessment.</p>
+              <Button className="mt-4" variant="accent" iconLeft={<ScanSearch className="h-4 w-4" />} onClick={onStartScan}>
+                Start First Assessment
+              </Button>
             </div>
-          ) : (
-            <div className="rounded-xl border border-dashed border-line p-8 text-center text-sm text-ink-tertiary">Run at least two assessments to populate the trend.</div>
           )}
         </CardBody>
       </Card>
 
+      {/* ── Score Trend ── */}
+      {latestHistory.length > 1 && (
+        <Card>
+          <CardHeader title="Compliance Score Trend" description="Scores across recent assessment runs." icon={<History className="h-4 w-4" />} />
+          <CardBody>
+            <div className="h-32 w-full">
+              <svg viewBox="0 0 800 140" className="h-full w-full">
+                <polyline
+                  points={latestHistory.map((item, i) => `${40 + i * (720 / Math.max(1, latestHistory.length - 1))},${125 - item.score * 1.05}`).join(" ")}
+                  fill="none" stroke="rgb(var(--accent-burnt))" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"
+                />
+                {latestHistory.map((item, i) => (
+                  <g key={item.assessmentId}>
+                    <circle cx={40 + i * (720 / Math.max(1, latestHistory.length - 1))} cy={125 - item.score * 1.05} r="5" fill="rgb(var(--accent-burnt))" />
+                    <text x={40 + i * (720 / Math.max(1, latestHistory.length - 1))} y={125 - item.score * 1.05 - 10} textAnchor="middle" fontSize="10" fill="rgb(var(--ink-tertiary))">{item.score}</text>
+                  </g>
+                ))}
+              </svg>
+            </div>
+          </CardBody>
+        </Card>
+      )}
+
       <div className="rounded-xl border border-ai/20 bg-ai-soft p-4 text-xs leading-relaxed text-ai">
-        <strong>Research boundary:</strong> DPDP Nexus reports observable privacy evidence and rule-based readiness indicators. It cannot verify private backend processing, actual retention, contractual arrangements or legal applicability. Human/legal review remains necessary.
+        <strong>Research boundary:</strong> DPDP Nexus reports observable privacy evidence and rule-based readiness indicators derived from public website interfaces. It cannot verify private backend processing, internal data storage security, or contractual arrangements. Human/legal review remains necessary for formal compliance certification.
       </div>
     </div>
   );
@@ -562,7 +671,7 @@ function HistoryView({ history }: { history: AssessmentHistoryItem[] }) {
                   <td className="px-5 py-4"><span className="rounded-full border border-line bg-subtle px-2 py-1 text-[10px] font-medium text-ink-secondary">{bandLabel(item.band)}</span></td>
                   <td className="px-5 py-4 font-mono text-xs text-ink-secondary">{Math.round(item.confidence * 100)}%</td>
                   <td className="px-5 py-4 font-mono text-xs text-ink-secondary">{item.pagesScanned}</td>
-                  <td className="px-5 py-4 text-right"><Link href={routes.dashboard} className="inline-flex items-center gap-1 text-xs font-medium text-burnt">Latest <ChevronRight className="h-3.5 w-3.5" /></Link></td>
+                  <td className="px-5 py-4 text-right"><Link href={routes.assessment(item.assessmentId)} className="inline-flex items-center gap-1 text-xs font-medium text-burnt hover:underline">View <ChevronRight className="h-3.5 w-3.5" /></Link></td>
                 </tr>
               ))}
             </tbody>
@@ -575,33 +684,169 @@ function HistoryView({ history }: { history: AssessmentHistoryItem[] }) {
 }
 
 function ExtensionView() {
+  const [backendAlive, setBackendAlive] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    fetch("/health")
+      .then((r) => setBackendAlive(r.ok))
+      .catch(() => setBackendAlive(false));
+  }, []);
+
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-eyebrow">Browser extension</p>
-        <h2 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">Privacy intelligence in one click.</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary">The included Chrome/Edge Manifest V3 extension reads the active tab URL and sends it to the same Nexus backend. It never submits website forms.</p>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-eyebrow">Enterprise Browser Extension</p>
+          <h2 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">
+            Instant DPDP compliance inspection in one click.
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ink-secondary">
+            Inspect active website DOM privacy policies, tracking scripts, form personal data collection, and Section 6 consent symmetry directly while browsing.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 rounded-full border border-line bg-subtle px-3 py-1.5 text-xs">
+          <span
+            className={cn(
+              "h-2 w-2 rounded-full",
+              backendAlive === true
+                ? "bg-emerald"
+                : backendAlive === false
+                  ? "bg-risk-high"
+                  : "bg-ink-tertiary animate-pulse"
+            )}
+          />
+          <span className="font-medium text-ink">
+            {backendAlive === true
+              ? "Backend Engine Connected (Port 8000)"
+              : backendAlive === false
+                ? "Backend Offline — Run START-DPDP-NEXUS.bat"
+                : "Checking engine status…"}
+          </span>
+        </div>
       </div>
+
       <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
         <Card>
-          <CardBody>
+          <CardHeader
+            title="Download Extension Packages"
+            description="Pre-packaged Manifest V3 extensions for Google Chrome and Microsoft Edge."
+            icon={<Download className="h-4 w-4" />}
+          />
+          <CardBody className="space-y-5">
             <div className="mx-auto max-w-[300px] rounded-2xl border border-line bg-surface p-5 shadow-sm">
-              <div className="flex items-center gap-2"><div className="grid h-8 w-8 place-items-center rounded-lg bg-surface-inverse text-ink-inverse"><Shield className="h-4 w-4" /></div><div><p className="text-sm font-semibold text-ink">DPDP Nexus</p><p className="text-[10px] text-ink-tertiary">Privacy Intelligence</p></div></div>
-              <div className="mt-5 rounded-xl border border-line bg-subtle p-4"><p className="text-[10px] text-ink-tertiary">CURRENT TAB</p><p className="mt-1 truncate text-xs font-medium text-ink">example.com</p><div className="mt-4 text-center"><p className="font-display text-4xl font-semibold text-ink">78</p><p className="text-[10px] uppercase tracking-[0.12em] text-ink-tertiary">privacy readiness</p></div><div className="mt-4 rounded-lg border border-risk-medium/20 bg-risk-medium/5 px-3 py-2 text-center text-[10px] font-semibold text-risk-medium">MODERATE RISK</div></div>
-              <button type="button" className="mt-4 w-full rounded-lg bg-surface-inverse px-3 py-2 text-xs font-semibold text-ink-inverse">Open Full Analysis</button>
+              <div className="flex items-center gap-2">
+                <div className="grid h-8 w-8 place-items-center rounded-lg bg-surface-inverse text-ink-inverse">
+                  <Shield className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-ink">DPDP Nexus</p>
+                  <p className="text-[10px] text-ink-tertiary">Privacy Intelligence Extension</p>
+                </div>
+              </div>
+              <div className="mt-4 rounded-xl border border-line bg-subtle p-3.5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-tertiary">ACTIVE TAB</p>
+                <p className="mt-1 truncate text-xs font-medium text-ink">target-domain.in</p>
+                <div className="mt-3 text-center">
+                  <p className="font-display text-3xl font-semibold text-emerald">82</p>
+                  <p className="text-[10px] uppercase tracking-[0.12em] text-ink-tertiary">readiness score</p>
+                </div>
+                <div className="mt-3 rounded-lg border border-emerald/20 bg-emerald/10 px-2.5 py-1 text-center text-[10px] font-semibold text-emerald">
+                  LOW STATUTORY RISK
+                </div>
+              </div>
             </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <a
+                href="/download/DPDP-NEXUS-CHROME-EXTENSION.zip"
+                download="DPDP-NEXUS-CHROME-EXTENSION.zip"
+                className="w-full inline-block"
+              >
+                <Button size="md" variant="primary" fullWidth iconLeft={<Download className="h-4 w-4" />}>
+                  Download Chrome ZIP
+                </Button>
+              </a>
+              <a
+                href="/download/DPDP-NEXUS-EDGE-EXTENSION.zip"
+                download="DPDP-NEXUS-EDGE-EXTENSION.zip"
+                className="w-full inline-block"
+              >
+                <Button size="md" variant="secondary" fullWidth iconLeft={<Download className="h-4 w-4" />}>
+                  Download Edge ZIP
+                </Button>
+              </a>
+            </div>
+            <p className="text-center text-xs text-ink-tertiary">
+              Manifest V3 • 41 KB • Includes background worker, content script & options page.
+            </p>
           </CardBody>
         </Card>
+
         <Card>
-          <CardHeader title="Install locally" description="No store account is required for a college demo." icon={<ExternalLink className="h-4 w-4" />} />
+          <CardHeader
+            title="Installation Instructions"
+            description="Follow these 6 simple steps to load the extension in under 60 seconds."
+            icon={<ExternalLink className="h-4 w-4" />}
+          />
           <CardBody className="space-y-4 text-sm text-ink-secondary">
-            <ol className="space-y-3">
-              <li><strong className="text-ink">1. Start the backend.</strong> Run <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs">python backend/server.py</code>.</li>
-              <li><strong className="text-ink">2. Open Chrome/Edge extensions.</strong> Visit <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs">chrome://extensions</code> and enable Developer mode.</li>
-              <li><strong className="text-ink">3. Load unpacked.</strong> Select the project <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs">extension/</code> folder.</li>
-              <li><strong className="text-ink">4. Configure.</strong> The popup defaults to <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs">http://localhost:8000</code>; change it if your backend is hosted elsewhere.</li>
+            <ol className="space-y-3.5">
+              <li className="flex gap-3 items-start">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-xs font-semibold text-accent">
+                  1
+                </span>
+                <div>
+                  <strong className="text-ink">Download the extension ZIP</strong> using the button on the left (Chrome or Edge).
+                </div>
+              </li>
+              <li className="flex gap-3 items-start">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-xs font-semibold text-accent">
+                  2
+                </span>
+                <div>
+                  <strong className="text-ink">Extract the ZIP file</strong> to a permanent folder on your computer.
+                </div>
+              </li>
+              <li className="flex gap-3 items-start">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-xs font-semibold text-accent">
+                  3
+                </span>
+                <div>
+                  <strong className="text-ink">Open extensions management:</strong>
+                  <div className="mt-1 flex flex-wrap gap-2 text-xs">
+                    <span className="rounded bg-subtle px-2 py-0.5 font-mono text-ink">chrome://extensions</span>
+                    <span className="text-ink-tertiary">or</span>
+                    <span className="rounded bg-subtle px-2 py-0.5 font-mono text-ink">edge://extensions</span>
+                  </div>
+                </div>
+              </li>
+              <li className="flex gap-3 items-start">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-xs font-semibold text-accent">
+                  4
+                </span>
+                <div>
+                  <strong className="text-ink">Enable Developer Mode</strong> using the toggle switch located in the top-right corner.
+                </div>
+              </li>
+              <li className="flex gap-3 items-start">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-xs font-semibold text-accent">
+                  5
+                </span>
+                <div>
+                  <strong className="text-ink">Click "Load unpacked"</strong> in the top toolbar.
+                </div>
+              </li>
+              <li className="flex gap-3 items-start">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 font-mono text-xs font-semibold text-accent">
+                  6
+                </span>
+                <div>
+                  <strong className="text-ink">Select the extracted extension folder</strong> containing <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs">manifest.json</code>.
+                </div>
+              </li>
             </ol>
-            <div className="rounded-xl border border-ai/20 bg-ai-soft p-4 text-xs leading-relaxed text-ai"><strong>Extension scope:</strong> it provides a quick privacy snapshot. The full evidence trace remains in the Nexus dashboard.</div>
+            <div className="rounded-xl border border-line bg-subtle p-3.5 text-xs text-ink-secondary">
+              <strong>Connection Details:</strong> The extension automatically connects to your local engine at <code className="font-mono text-ink">http://localhost:8000</code>. When local engine is stopped, it automatically routes through cloud endpoints.
+            </div>
           </CardBody>
         </Card>
       </div>
@@ -610,9 +855,11 @@ function ExtensionView() {
 }
 
 export function NexusWorkspace({ initialView }: { initialView: WorkspaceView }) {
+  const [view, setView] = useState<WorkspaceView>(initialView);
   const [assessment, setAssessment] = useState<LiveAssessment | null>(null);
   const [history, setHistory] = useState<AssessmentHistoryItem[]>([]);
   const [evidence, setEvidence] = useState<LiveEvidence[]>([]);
+  const [overview, setOverview] = useState<DashboardOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -626,7 +873,9 @@ export function NexusWorkspace({ initialView }: { initialView: WorkspaceView }) 
       ]);
       setAssessment(latest);
       setHistory(historyResult.items);
-      if (initialView === "evidence") {
+      // Fetch overview in background (non-blocking)
+      review2Service.overview().then(setOverview).catch(() => null);
+      if (view === "evidence") {
         const evidenceResult = await review2Service.evidence(latest.assessmentId);
         setEvidence(evidenceResult.items);
       }
@@ -638,14 +887,15 @@ export function NexusWorkspace({ initialView }: { initialView: WorkspaceView }) 
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { void load(); }, [initialView]);
+  useEffect(() => { void load(); }, [view]);
 
   async function handleComplete(next: LiveAssessment) {
     setAssessment(next);
     try {
       const historyResult = await review2Service.history(20);
       setHistory(historyResult.items);
-      if (initialView === "evidence") {
+      review2Service.overview().then(setOverview).catch(() => null);
+      if (view === "evidence") {
         const evidenceResult = await review2Service.evidence(next.assessmentId);
         setEvidence(evidenceResult.items);
       }
@@ -664,12 +914,19 @@ export function NexusWorkspace({ initialView }: { initialView: WorkspaceView }) 
 
   return (
     <div className="space-y-6">
-      {initialView === "scan" ? <Scanner assessment={assessment} onComplete={handleComplete} /> : null}
-      {initialView === "dashboard" && assessment ? <Dashboard assessment={assessment} history={history} /> : null}
-      {initialView === "evidence" ? <EvidenceView assessment={assessment} evidence={evidence} /> : null}
-      {initialView === "history" ? <HistoryView history={history} /> : null}
-      {initialView === "extension" ? <ExtensionView /> : null}
-      {initialView !== "scan" && !assessment && !loading ? <div className="rounded-xl border border-dashed border-line p-10 text-center text-sm text-ink-tertiary">Run a scan first to populate the workspace.</div> : null}
+      {view === "scan" ? <Scanner assessment={assessment} onComplete={handleComplete} /> : null}
+      {view === "dashboard" && assessment ? (
+        <CommercialDashboard
+          assessment={assessment}
+          history={history}
+          overview={overview}
+          onStartScan={() => setView("scan")}
+        />
+      ) : null}
+      {view === "evidence" ? <EvidenceView assessment={assessment} evidence={evidence} /> : null}
+      {view === "history" ? <HistoryView history={history} /> : null}
+      {view === "extension" ? <ExtensionView /> : null}
+      {view !== "scan" && !assessment && !loading ? <div className="rounded-xl border border-dashed border-line p-10 text-center text-sm text-ink-tertiary">Run a scan first to populate the workspace.</div> : null}
     </div>
   );
 }

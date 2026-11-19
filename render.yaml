@@ -1,33 +1,43 @@
 services:
-  # Backend API Service
+  # DPDP Nexus Backend — Python stdlib HTTP server wrapped in FastAPI/uvicorn for Render.
+  #
+  # BEFORE DEPLOYING:
+  #   1. Replace NEXUS_ALLOWED_ORIGINS below with your actual Vercel URL
+  #      (get it from Vercel after the frontend deploys).
+  #      Example: https://dpdp-nexus.vercel.app
+  #      Multiple origins: https://dpdp-nexus.vercel.app,https://dpdp-nexus-git-main.vercel.app
+  #
+  #   2. PERSISTENT DISK — REQUIRED to prevent data loss on restarts:
+  #      Render free tier has ephemeral disk: SQLite data is wiped on every deploy/restart.
+  #      To keep assessment history, enable a Render Disk in the Render dashboard:
+  #        Render Dashboard → Service → Disks → Add Disk
+  #        Mount path: /var/data   Size: 1 GB (minimum, ~$0.25/month)
+  #      Then set envVar: NEXUS_DB_PATH=/var/data/nexus_review2.sqlite3
+  #      (The backend reads DB path from the NEXUS_DB_PATH env var if set.)
+  #
+  #   3. DATABASE INITIALISATION: On first deploy, the backend auto-creates the schema.
+  #      If you have existing local data you want in production, export it first:
+  #        sqlite3 backend/nexus_review2.sqlite3 .dump > nexus_seed.sql
+  #      Then import it via Render's shell after the persistent disk is mounted.
+
   - type: web
-    name: dpdp-nexus-backend
+    name: dpdp-nexus
     env: python
     plan: free
     region: oregon
-    buildCommand: "pip --version"
-    startCommand: "python backend/server.py"
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "uvicorn app.main:app --host 0.0.0.0 --port $PORT"
     envVars:
+      - key: PORT
+        value: "10000"
       - key: HOST
         value: "0.0.0.0"
-      - key: NEXUS_ALLOWED_ORIGINS
-        value: "*"
       - key: NEXUS_AI_PROVIDER
         value: "deterministic"
-
-  # Frontend Next.js Service
-  - type: web
-    name: dpdp-nexus-frontend
-    env: node
-    plan: free
-    region: oregon
-    buildCommand: "NODE_OPTIONS='--max-old-space-size=4096' npm install && npm run build"
-    startCommand: "npm run start"
-    envVars:
-      - key: NODE_ENV
-        value: "production"
-      - key: NEXT_PUBLIC_API_BASE_URL
-        fromService:
-          type: web
-          name: dpdp-nexus-backend
-          property: host
+      # ↓ REQUIRED: Replace with your actual Vercel frontend URL after Vercel deploys.
+      #   Until then, "*" allows all origins (acceptable during initial testing only).
+      - key: NEXUS_ALLOWED_ORIGINS
+        value: "https://YOUR-APP.vercel.app"
+      # ↓ OPTIONAL: Set to /var/data/nexus_review2.sqlite3 when persistent disk is enabled.
+      # - key: NEXUS_DB_PATH
+      #   value: "/var/data/nexus_review2.sqlite3"

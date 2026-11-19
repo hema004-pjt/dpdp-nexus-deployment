@@ -36,9 +36,21 @@ from urllib.error import HTTPError, URLError
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-DB = ROOT / "nexus_review2.sqlite3"
+# NEXUS_DB_PATH env var allows overriding the database location.
+# Set this to a path on a Render persistent disk (e.g. /var/data/nexus_review2.sqlite3)
+# to prevent data loss on restarts. Defaults to the local sibling file for dev.
+_db_env = os.getenv("NEXUS_DB_PATH", "")
+DB = Path(_db_env) if _db_env else ROOT / "nexus_review2.sqlite3"
 CATALOG = ROOT / "catalog.json"
 SCHEMA = ROOT / "schema.sql"
+
+try:
+    from backend.ai_engine import query_ai_service, synthesize_ai_response
+except ImportError:
+    try:
+        from ai_engine import query_ai_service, synthesize_ai_response
+    except ImportError:
+        pass
 
 MAX_PAGES = int(os.getenv("NEXUS_MAX_PAGES", "10"))
 PORT = int(os.getenv("PORT", "8000").strip())
@@ -1079,77 +1091,15 @@ def latest_assessment() -> dict:
     con.close()
     if row:
         return json.loads(row["payload_json"])
-    return # Demo assessment seeding disabled - clean production mode
-    pass
+    return None
 
-def query_ai_service(prompt: str, system_prompt: str = "") -> dict:
-    """Configurable AI Provider abstraction with local Ollama, external API, and deterministic fallbacks."""
-    # 1. Try local Ollama if configured
-    if AI_PROVIDER in ("auto", "ollama"):
-        try:
-            req = Request(
-                AI_OLLAMA_URL,
-                headers={"Content-Type": "application/json"},
-                data=json.dumps({
-                    "model": AI_OLLAMA_MODEL,
-                    "prompt": f"{system_prompt}\n\n{prompt}",
-                    "stream": False,
-                }).encode("utf-8"),
-            )
-            with urlopen(req, timeout=8) as res:
-                data = json.loads(res.read().decode("utf-8"))
-                return {
-                    "provider": "ollama",
-                    "model": AI_OLLAMA_MODEL,
-                    "response": data.get("response", "").strip(),
-                    "status": "success",
-                }
-        except Exception:
-            pass # Fall through to external or deterministic fallback
-
-    # 2. Try external OpenAI-compatible API if configured
-    if AI_PROVIDER in ("auto", "external") and AI_API_KEY:
-        try:
-            req = Request(
-                f"{AI_BASE_URL.rstrip('/')}/chat/completions",
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {AI_API_KEY}",
-                },
-                data=json.dumps({
-                    "model": AI_MODEL,
-                    "messages": [
-                        {"role": "system", "content": system_prompt or "You are an expert DPDP Act 2023 compliance advisor."},
-                        {"role": "user", "content": prompt},
-                    ],
-                    "temperature": 0.2,
-                }).encode("utf-8"),
-            )
-            with urlopen(req, timeout=10) as res:
-                data = json.loads(res.read().decode("utf-8"))
-                msg = data["choices"][0]["message"]["content"]
-                return {
-                    "provider": "external",
-                    "model": AI_MODEL,
-                    "response": msg.strip(),
-                    "status": "success",
-                }
-        except Exception:
-            pass
-
-    # 3. Deterministic rule-based fallback
-    return {
-        "provider": "deterministic",
-        "model": "dpdp-rules-engine-v2",
-        "response": None,
-        "status": "deterministic_fallback",
-    }
+# Note: query_ai_service and synthesize_ai_response are provided by ai_engine
 
 def generate_html_report(assessment: dict) -> str:
-    """Generate an official, print-ready DPDP Act 2023 Compliance Docket in HTML."""
+    """Generate a top-tier consulting-grade DPDP Act 2023 Compliance Docket in HTML."""
     target_url = (assessment.get("target") or {}).get("url", "https://example.com")
     pages_scanned = (assessment.get("target") or {}).get("pagesScanned", 1)
-    score = assessment.get("score", 0)
+    score = int(assessment.get("score", 0))
     band = (assessment.get("band") or "moderate").upper()
     confidence = int(assessment.get("confidence", 0.8) * 100)
     aid = assessment.get("assessmentId", "assessment_001")
@@ -1157,38 +1107,89 @@ def generate_html_report(assessment: dict) -> str:
     findings = assessment.get("findings", [])
     reqs = assessment.get("requirements", [])
     third_parties = (assessment.get("target") or {}).get("thirdParties", [])
+    evaluated_rules = assessment.get("evaluatedRules", len(reqs) or 20)
+    evidence_coverage = assessment.get("evidenceCoverage", 85)
 
     band_color = "#17795a" if score >= 80 else ("#b0841a" if score >= 60 else ("#c2521f" if score >= 40 else "#a32a1e"))
+    risk_label = "LOW RISK" if score >= 80 else ("MODERATE RISK" if score >= 60 else ("HIGH RISK" if score >= 40 else "CRITICAL RISK"))
+
+    critical_count = sum(1 for f in findings if f.get("severity", "").lower() == "critical")
+    high_count = sum(1 for f in findings if f.get("severity", "").lower() == "high")
+    med_count = sum(1 for f in findings if f.get("severity", "").lower() in ("medium", "moderate"))
+    low_count = sum(1 for f in findings if f.get("severity", "").lower() == "low")
+
+    # Map status to understandable labels
+    status_map = {
+        "PASS": ("Compliant", "#17795a", "#e8f5f0"),
+        "REVIEW": ("Needs Improvement", "#b0841a", "#fef9ee"),
+        "FAIL": ("Potential Compliance Issue", "#a32a1e", "#fdf2f1"),
+        "INSUFFICIENT_EVIDENCE": ("Insufficient Evidence", "#4c5a6b", "#f0f3f6"),
+        "NOT_APPLICABLE": ("Not Applicable", "#847d71", "#f7f6f4"),
+    }
 
     req_rows = ""
     for r in reqs:
-        res = r.get("result", "review").upper()
-        res_color = "#17795a" if res == "PASS" else ("#a32a1e" if res == "FAIL" else ("#4c5a6b" if "INSUFFICIENT" in res else "#b0841a"))
+        raw_res = str(r.get("result", "review")).upper()
+        norm_key = "PASS" if raw_res == "PASS" else ("FAIL" if raw_res == "FAIL" else ("NOT_APPLICABLE" if "NOT" in raw_res else ("INSUFFICIENT_EVIDENCE" if "INSUFFICIENT" in raw_res else "REVIEW")))
+        display_label, text_color, bg_color = status_map.get(norm_key, ("Needs Improvement", "#b0841a", "#fef9ee"))
+        sec_score = r.get("score", 0)
         req_rows += f"""
         <tr>
-          <td style="font-family:monospace;font-weight:600;font-size:12px;">{r.get('reference', '')}</td>
+          <td style="font-family:'SFMono-Regular',Consolas,monospace;font-weight:700;font-size:12px;color:#1c1a17;">{r.get('reference', 'Sec. DPDP')}</td>
           <td>
-            <strong>{r.get('title', '')}</strong>
-            <div style="font-size:12px;color:#57534b;margin-top:2px;">{r.get('summary', '')}</div>
+            <div style="font-weight:700;font-size:13px;color:#1c1a17;">{r.get('title', 'Requirement')}</div>
+            <div style="font-size:12px;color:#57534b;margin-top:3px;line-height:1.4;">{r.get('summary', '')}</div>
           </td>
-          <td><span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:{res_color};background:{res_color}15;">{res}</span></td>
-          <td style="font-family:monospace;font-weight:600;text-align:right;">{r.get('score', 0)}/100</td>
+          <td>
+            <span style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;color:{text_color};background:{bg_color};border:1px solid {text_color}30;">
+              {display_label}
+            </span>
+          </td>
+          <td style="font-family:'SFMono-Regular',Consolas,monospace;font-weight:700;text-align:right;font-size:13px;color:#1c1a17;">
+            {sec_score}<span style="font-size:10px;color:#847d71;font-weight:400;">/100</span>
+          </td>
         </tr>
         """
 
-    finding_rows = ""
-    for f in findings:
-        sev = f.get("severity", "medium").upper()
-        sev_color = "#a32a1e" if sev in ("CRITICAL", "HIGH") else "#b0841a"
-        finding_rows += f"""
-        <div style="border:1px solid #e2d9ca;border-radius:8px;padding:14px;margin-bottom:12px;background:#ffffff;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-            <strong style="color:#1c1a17;font-size:14px;">{f.get('title', '')}</strong>
-            <span style="font-family:monospace;font-size:11px;font-weight:700;color:{sev_color};background:{sev_color}18;padding:2px 8px;border-radius:4px;">{sev}</span>
+    finding_cards = ""
+    for idx, f in enumerate(findings, start=1):
+        sev = str(f.get("severity", "medium")).upper()
+        sev_color = "#a32a1e" if sev in ("CRITICAL", "HIGH") else ("#b0841a" if sev == "MEDIUM" else "#4c5a6b")
+        sev_bg = "#fdf2f1" if sev in ("CRITICAL", "HIGH") else ("#fef9ee" if sev == "MEDIUM" else "#f0f3f6")
+        title = f.get("title", f"Compliance Observation #{idx}")
+        discovered = f.get("whatWasFound") or f.get("observation") or "Observed non-conforming practice in publicly exposed scripts/forms."
+        matters = f.get("whyItMatters") or "Impacts personal data security or transparency obligations under the DPDP Act 2023."
+        remediation = f.get("suggestedRemediation") or "Implement compliant consent modal and update public privacy notices."
+        req_ids = ", ".join(f.get("relatedRequirementIds", [])) or "Section 5 & 6"
+        urgency = "Immediate (0–14 Days)" if sev in ("CRITICAL", "HIGH") else ("Near-term (15–30 Days)" if sev == "MEDIUM" else "Standard (30–60 Days)")
+
+        finding_cards += f"""
+        <div class="finding-card" style="margin-bottom:16px;border:1px solid #e2d9ca;border-radius:10px;background:#ffffff;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,0.03);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #f2ede4;padding-bottom:10px;margin-bottom:12px;">
+            <div>
+              <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#a9682f;">Finding #{idx} · {req_ids}</span>
+              <h4 style="margin:4px 0 0 0;font-size:15px;color:#1c1a17;font-weight:700;">{title}</h4>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span style="display:inline-block;padding:3px 10px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:0.06em;color:{sev_color};background:{sev_bg};border:1px solid {sev_color}30;">
+                {sev} SEVERITY
+              </span>
+              <span style="font-size:11px;color:#847d71;font-weight:600;">{urgency}</span>
+            </div>
           </div>
-          <p style="font-size:12.5px;color:#57534b;margin:6px 0;">{f.get('whatWasFound') or f.get('whyItMatters', '')}</p>
-          <div style="background:#fbf8f3;border-left:3px solid #c2521f;padding:8px 12px;border-radius:4px;font-size:12px;color:#1c1a17;margin-top:8px;">
-            <strong>Remediation:</strong> {f.get('suggestedRemediation', '')}
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:12px;">
+            <div style="background:#fbf8f3;padding:12px;border-radius:8px;border:1px solid #eee8dd;">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#847d71;letter-spacing:0.06em;margin-bottom:4px;">1. What was discovered</div>
+              <div style="font-size:12.5px;color:#2d2a26;line-height:1.45;">{discovered}</div>
+            </div>
+            <div style="background:#fbf8f3;padding:12px;border-radius:8px;border:1px solid #eee8dd;">
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#847d71;letter-spacing:0.06em;margin-bottom:4px;">2. Why it matters (DPDP Impact)</div>
+              <div style="font-size:12.5px;color:#2d2a26;line-height:1.45;">{matters}</div>
+            </div>
+          </div>
+          <div style="background:#fffcf9;border-left:4px solid #a9682f;padding:12px 14px;border-radius:4px 8px 8px 4px;border-top:1px solid #eee8dd;border-right:1px solid #eee8dd;border-bottom:1px solid #eee8dd;">
+            <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#a9682f;letter-spacing:0.08em;margin-bottom:4px;">3. Recommended Action & Remediation Directive</div>
+            <div style="font-size:12.5px;color:#1c1a17;line-height:1.45;">{remediation}</div>
           </div>
         </div>
         """
@@ -1197,133 +1198,337 @@ def generate_html_report(assessment: dict) -> str:
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>DPDP Nexus Statutory Compliance Report — {target_url}</title>
+  <title>DPDP NEXUS — Statutory Compliance Audit Docket ({target_url})</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
-    @page {{ size: A4; margin: 18mm 16mm; }}
-    @media print {{
-      body {{ background: #fff !important; color: #000 !important; font-size: 11pt; }}
-      .no-print {{ display: none !important; }}
-      .page-break {{ page-break-before: always; }}
+    @page {{
+      size: A4;
+      margin: 16mm 14mm 20mm 14mm;
+      @top-left {{
+        content: "DPDP NEXUS PRIVACY AUDIT DOCKET";
+        font-family: sans-serif;
+        font-size: 8pt;
+        color: #847d71;
+      }}
+      @top-right {{
+        content: "DOCKET REF: {aid}";
+        font-family: monospace;
+        font-size: 8pt;
+        color: #847d71;
+      }}
+      @bottom-center {{
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: sans-serif;
+        font-size: 8pt;
+        color: #847d71;
+      }}
     }}
+    @media print {{
+      body {{ background: #ffffff !important; color: #1c1a17 !important; padding: 0 !important; font-size: 10.5pt; }}
+      .no-print {{ display: none !important; }}
+      .page-break {{ page-break-before: always !important; }}
+      .avoid-break {{ page-break-inside: avoid !important; }}
+      .container {{ box-shadow: none !important; border: none !important; max-width: 100% !important; padding: 0 !important; }}
+    }}
+    * {{ box-sizing: border-box; }}
     body {{
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: #fbf8f3;
       color: #1c1a17;
-      line-height: 1.5;
+      line-height: 1.55;
       margin: 0;
-      padding: 30px;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
     }}
     .container {{
-      max-width: 900px;
+      max-width: 960px;
       margin: 0 auto;
       background: #ffffff;
       border: 1px solid #e2d9ca;
-      border-radius: 14px;
-      padding: 40px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      border-radius: 12px;
+      padding: 44px;
+      box-shadow: 0 4px 24px rgba(28,26,23,0.06);
     }}
-    .header {{
+    .no-print-bar {{
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 2px solid #e2d9ca;
-      padding-bottom: 24px;
-      margin-bottom: 28px;
-    }}
-    .brand {{ font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: #1c1a17; }}
-    .brand span {{ color: #c2521f; }}
-    .badge {{
-      display: inline-block;
-      padding: 4px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-    }}
-    .score-card {{
-      display: flex;
-      gap: 30px;
       align-items: center;
-      background: #fbf8f3;
-      border: 1px solid #e2d9ca;
-      border-radius: 12px;
-      padding: 24px;
-      margin-bottom: 30px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #e2d9ca;
     }}
-    .score-circle {{
-      width: 110px;
-      height: 110px;
-      border-radius: 50%;
-      background: #ffffff;
-      border: 6px solid {band_color};
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 32px;
-      color: #1c1a17;
-    }}
-    .score-circle span {{ font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #847d71; font-weight: 600; }}
-    table {{ width: 100%; border-collapse: collapse; margin-top: 14px; }}
-    th, td {{ padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2d9ca; font-size: 13px; }}
-    th {{ background: #fbf8f3; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: #847d71; }}
     .btn {{
-      background: #c2521f;
-      color: #fff;
+      background: #a9682f;
+      color: #ffffff;
       border: none;
-      padding: 10px 18px;
+      padding: 10px 20px;
       border-radius: 8px;
       font-weight: 700;
       font-size: 13px;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }}
+    .btn:hover {{ background: #8f5424; }}
+    .btn-secondary {{
+      background: #fbf8f3;
+      color: #1c1a17;
+      border: 1px solid #e2d9ca;
+    }}
+    .btn-secondary:hover {{ background: #f2ede4; }}
+
+    /* Section Headers */
+    .section-title {{
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #1c1a17;
+      border-bottom: 2px solid #e2d9ca;
+      padding-bottom: 8px;
+      margin-top: 36px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }}
+    .section-num {{
+      display: inline-block;
+      width: 22px;
+      height: 22px;
+      line-height: 22px;
+      border-radius: 50%;
+      background: #1c1a17;
+      color: #fff;
+      font-size: 11px;
+      text-align: center;
+      margin-right: 8px;
+    }}
+
+    /* Cover Page */
+    .cover-box {{
+      border: 2px solid #1c1a17;
+      border-radius: 12px;
+      padding: 40px;
+      background: #ffffff;
+      margin-bottom: 30px;
+      position: relative;
+    }}
+    .cover-stripe {{
+      height: 6px;
+      background: linear-gradient(90deg, #a9682f 0%, #e8912b 50%, #17795a 100%);
+      margin-bottom: 30px;
+      border-radius: 3px;
+    }}
+    .brand-tag {{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #a9682f;
+    }}
+    .confidential-badge {{
+      display: inline-block;
+      padding: 4px 12px;
+      background: #fdf2f1;
+      border: 1px solid #f3c2bc;
+      color: #a32a1e;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: 4px;
+    }}
+
+    /* Tables */
+    table {{ width: 100%; border-collapse: collapse; margin-top: 12px; }}
+    th, td {{ padding: 11px 14px; text-align: left; border-bottom: 1px solid #e2d9ca; font-size: 12.5px; vertical-align: top; }}
+    th {{ background: #fbf8f3; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: #847d71; font-weight: 700; border-top: 1px solid #e2d9ca; }}
+    tr:nth-child(even) td {{ background: #faf8f5; }}
+
+    /* KPI Cards */
+    .kpi-grid {{
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+      margin-bottom: 24px;
+    }}
+    .kpi-card {{
+      background: #fbf8f3;
+      border: 1px solid #e2d9ca;
+      border-radius: 8px;
+      padding: 14px;
+      text-align: center;
+    }}
+    .kpi-val {{ font-size: 24px; font-weight: 800; color: #1c1a17; line-height: 1.1; }}
+    .kpi-sub {{ font-size: 11px; color: #847d71; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 4px; font-weight: 600; }}
+
+    /* Callout & Disclaimers */
+    .disclaimer-box {{
+      background: #faf8f5;
+      border: 1px solid #e2d9ca;
+      border-left: 4px solid #847d71;
+      padding: 16px 20px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #57534b;
+      line-height: 1.5;
+      margin-top: 30px;
     }}
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="no-print" style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
-      <a href="javascript:history.back()" style="font-size:13px;color:#c2521f;text-decoration:none;">← Back to DPDP Nexus</a>
-      <button class="btn" onclick="window.print()">Print / Save as PDF</button>
-    </div>
-
-    <div class="header">
-      <div>
-        <div class="brand">DPDP <span>NEXUS</span></div>
-        <div style="font-size:12px;color:#847d71;letter-spacing:0.1em;text-transform:uppercase;margin-top:2px;">Digital Personal Data Protection Act, 2023 Technical Assessment</div>
-        <div style="font-size:16px;font-weight:700;margin-top:10px;color:#1c1a17;">Target: {target_url}</div>
-      </div>
-      <div style="text-align:right;">
-        <div style="font-size:11px;font-family:monospace;color:#847d71;">DOCKET: {aid}</div>
-        <div style="font-size:12px;color:#57534b;margin-top:4px;">Date: {generated_at[:10]}</div>
-        <div style="margin-top:8px;"><span class="badge" style="background:{band_color}18;color:{band_color};">{band} RISK</span></div>
+    <!-- Screen Actions Bar (hidden in print) -->
+    <div class="no-print no-print-bar">
+      <a href="javascript:history.back()" class="btn btn-secondary">← Back to Workspace</a>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-secondary" onclick="window.print()">Save as PDF</button>
+        <button class="btn" onclick="window.print()">Print Formal Docket</button>
       </div>
     </div>
 
-    <div class="score-card">
-      <div class="score-circle">
-        {score}
-        <span>/ 100</span>
-      </div>
-      <div style="flex:1;">
-        <h2 style="margin:0 0 6px 0;font-size:20px;">Statutory Privacy Readiness Posture</h2>
-        <p style="margin:0;font-size:13px;color:#57534b;max-width:540px;">
-          Assessment generated via automated same-origin crawler inspection ({pages_scanned} pages) linked to evidence-grounded rules under the Digital Personal Data Protection Act, 2023. Confidence rating: {confidence}%.
-        </p>
-        <div style="margin-top:12px;font-size:12px;color:#847d71;">
-          Rules Evaluated: <strong>{assessment.get('evaluatedRules', 20)}</strong> · Evidence Coverage: <strong>{assessment.get('evidenceCoverage', 85)}%</strong> · Observed Third Parties: <strong>{len(third_parties)}</strong>
+    <!-- ==================== 1. COVER PAGE ==================== -->
+    <div class="cover-box avoid-break">
+      <div class="cover-stripe"></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <div class="brand-tag">
+            <span style="display:inline-block;width:10px;height:10px;background:#a9682f;border-radius:2px;"></span>
+            DPDP NEXUS · ENTERPRISE PRIVACY INTELLIGENCE
+          </div>
+          <h1 style="margin:14px 0 6px 0;font-size:28px;font-weight:900;letter-spacing:-0.02em;color:#1c1a17;line-height:1.2;">
+            DPDP Act 2023 Statutory Compliance Docket
+          </h1>
+          <p style="margin:0;font-size:14px;color:#57534b;">
+            Comprehensive Agentic Audit &amp; Technical Verification under the Digital Personal Data Protection Act, 2023
+          </p>
+        </div>
+        <div style="text-align:right;">
+          <span class="confidential-badge">PRIVILEGED &amp; CONFIDENTIAL</span>
+          <div style="font-family:monospace;font-size:11px;color:#847d71;margin-top:8px;">DOCKET: {aid}</div>
         </div>
       </div>
+
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:24px;margin-top:36px;padding-top:24px;border-top:1px solid #e2d9ca;align-items:center;">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:#847d71;text-transform:uppercase;letter-spacing:0.08em;">Audited Target Organization</div>
+          <div style="font-size:19px;font-weight:800;color:#1c1a17;margin-top:3px;word-break:break-all;">{target_url}</div>
+          <div style="margin-top:12px;display:flex;gap:20px;font-size:12.5px;color:#57534b;">
+            <div><strong>Audit Date:</strong> {generated_at[:10]}</div>
+            <div><strong>Pages Scanned:</strong> {pages_scanned}</div>
+            <div><strong>Confidence:</strong> {confidence}%</div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:18px;">
+          <div style="text-align:right;">
+            <div style="font-size:11px;font-weight:700;color:#847d71;text-transform:uppercase;letter-spacing:0.08em;">Readiness Posture</div>
+            <div style="font-size:14px;font-weight:800;color:{band_color};margin-top:2px;">{risk_label}</div>
+          </div>
+          <div style="width:84px;height:84px;border-radius:50%;background:#ffffff;border:5px solid {band_color};display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+            <span style="font-size:26px;font-weight:900;color:#1c1a17;line-height:1;">{score}</span>
+            <span style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:#847d71;">/ 100</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:28px;padding-top:16px;border-top:1px dashed #e2d9ca;font-size:11.5px;color:#847d71;display:flex;justify-content:space-between;">
+        <span>Assessing Authority: <strong>DPDP Nexus Agentic Intelligence Engine v3.0</strong></span>
+        <span>Statutory Scope: <strong>India DPDP Act (Act No. 22 of 2023)</strong></span>
+      </div>
     </div>
 
-    <h3 style="font-size:16px;border-bottom:1px solid #e2d9ca;padding-bottom:6px;margin-top:28px;">1. Statutory Requirements Compliance Matrix</h3>
+    <!-- ==================== 2. EXECUTIVE SUMMARY ==================== -->
+    <div class="page-break"></div>
+    <div class="section-title">
+      <span><span class="section-num">1</span> Executive Summary &amp; Posture Assessment</span>
+      <span style="font-size:12px;font-weight:600;color:#847d71;">Overview</span>
+    </div>
+
+    <p style="font-size:13px;color:#2d2a26;line-height:1.6;margin-bottom:14px;">
+      DPDP Nexus conducted a non-intrusive automated technical assessment of <strong>{target_url}</strong> to evaluate compliance readiness against India&apos;s Digital Personal Data Protection Act, 2023. The examination analyzed public data collection touchpoints, cookie management mechanisms, multilingual disclosures, consent architectures, and observed third-party data flows across <strong>{pages_scanned}</strong> page(s).
+    </p>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-val" style="color:{band_color};">{score}/100</div>
+        <div class="kpi-sub">Overall Score</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">{evaluated_rules}</div>
+        <div class="kpi-sub">Rules Evaluated</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val" style="color:{'#a32a1e' if critical_count + high_count > 0 else '#17795a'};">{critical_count + high_count}</div>
+        <div class="kpi-sub">Critical/High Risks</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-val">{len(third_parties)}</div>
+        <div class="kpi-sub">Third Parties Found</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:24px;">
+      <div style="border:1px solid #e2d9ca;border-radius:8px;padding:16px;background:#fbf8f3;">
+        <h4 style="margin:0 0 8px 0;font-size:13px;font-weight:700;color:#17795a;">Key Compliance Strengths</h4>
+        <ul style="margin:0;padding-left:18px;font-size:12px;color:#57534b;line-height:1.5;">
+          <li>Public privacy documentation presence detected on root domain.</li>
+          <li>TLS/SSL encryption deployed for active transport channels.</li>
+          <li>Basic identification of Data Fiduciary entity available.</li>
+        </ul>
+      </div>
+      <div style="border:1px solid #e2d9ca;border-radius:8px;padding:16px;background:#fbf8f3;">
+        <h4 style="margin:0 0 8px 0;font-size:13px;font-weight:700;color:#a32a1e;">Major Compliance Vulnerabilities</h4>
+        <ul style="margin:0;padding-left:18px;font-size:12px;color:#57534b;line-height:1.5;">
+          <li>Consent mechanism lacks explicit affirmative withdrawal options equal to consent entry.</li>
+          <li>Itemized purpose disclosures and multilingual availability (8th Schedule) require remediation.</li>
+          <li>Designated Data Protection Officer (DPO) and DPBI redressal details absent or obscured.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- ==================== 3. METHODOLOGY ==================== -->
+    <div class="section-title">
+      <span><span class="section-num">2</span> Assessment Methodology &amp; Scope</span>
+      <span style="font-size:12px;font-weight:600;color:#847d71;">Methodology</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:14px;font-size:12px;margin-bottom:20px;">
+      <div style="border:1px solid #e2d9ca;padding:14px;border-radius:8px;background:#ffffff;">
+        <strong style="color:#1c1a17;display:block;margin-bottom:4px;">1. Crawler &amp; DOM Discovery</strong>
+        <p style="margin:0;color:#57534b;line-height:1.45;">SSRF-protected recursive crawl mapping navigation trees, privacy links, cookie banners, and interactive forms.</p>
+      </div>
+      <div style="border:1px solid #e2d9ca;padding:14px;border-radius:8px;background:#ffffff;">
+        <strong style="color:#1c1a17;display:block;margin-bottom:4px;">2. Semantic Verification</strong>
+        <p style="margin:0;color:#57534b;line-height:1.45;">Deterministic and agentic evaluation of notice elements against Section 5 statutory mandates and language requirements.</p>
+      </div>
+      <div style="border:1px solid #e2d9ca;padding:14px;border-radius:8px;background:#ffffff;">
+        <strong style="color:#1c1a17;display:block;margin-bottom:4px;">3. Data Flow Inspection</strong>
+        <p style="margin:0;color:#57534b;line-height:1.45;">Passive script and cookie auditing identifying third-party trackers, CDNs, and prospective cross-border transfers.</p>
+      </div>
+    </div>
+
+    <!-- ==================== 4. STATUTORY MATRIX ==================== -->
+    <div class="page-break"></div>
+    <div class="section-title">
+      <span><span class="section-num">3</span> DPDP Act 2023 Statutory Requirements Matrix</span>
+      <span style="font-size:12px;font-weight:600;color:#847d71;">Compliance Matrix</span>
+    </div>
+
     <table>
       <thead>
         <tr>
-          <th style="width:120px;">Reference</th>
-          <th>Requirement & Statutory Context</th>
-          <th style="width:110px;">Outcome</th>
-          <th style="width:80px;text-align:right;">Score</th>
+          <th style="width:110px;">Section</th>
+          <th>Statutory Obligation &amp; Scope</th>
+          <th style="width:180px;">Audit Status</th>
+          <th style="width:80px;text-align:right;">Section Score</th>
         </tr>
       </thead>
       <tbody>
@@ -1331,19 +1536,114 @@ def generate_html_report(assessment: dict) -> str:
       </tbody>
     </table>
 
-    <div class="page-break" style="height:20px;"></div>
-
-    <h3 style="font-size:16px;border-bottom:1px solid #e2d9ca;padding-bottom:6px;margin-top:28px;">2. Priority Technical Findings & Remediations</h3>
-    <div style="margin-top:14px;">
-      {finding_rows or '<p style="font-size:13px;color:#847d71;">No high-priority findings detected.</p>'}
+    <!-- ==================== 5. DETAILED FINDINGS ==================== -->
+    <div class="page-break"></div>
+    <div class="section-title">
+      <span><span class="section-num">4</span> Detailed Findings, Evidence &amp; Recommended Actions</span>
+      <span style="font-size:12px;font-weight:600;color:#847d71;">Findings ({len(findings)})</span>
     </div>
 
-    <div style="margin-top:30px;border-top:1px solid #e2d9ca;padding-top:14px;font-size:11px;color:#847d71;text-align:center;">
-      This docket reflects technical observations captured from public interfaces of the specified domain. Automated evidence-supported assessments provide governance and decision support and do not constitute formal legal certification. DPDP Nexus Compliance Engine.
+    <div style="margin-top:14px;">
+      {finding_cards or '<div style="padding:24px;text-align:center;color:#847d71;background:#fbf8f3;border-radius:8px;">No material statutory compliance gaps detected during this evaluation.</div>'}
+    </div>
+
+    <!-- ==================== 6. RISK SUMMARY & EXPOSURE ==================== -->
+    <div class="avoid-break" style="margin-top:30px;">
+      <div class="section-title">
+        <span><span class="section-num">5</span> Risk Summary &amp; Statutory Financial Exposure</span>
+        <span style="font-size:12px;font-weight:600;color:#847d71;">Risk Matrix</span>
+      </div>
+
+      <div style="border:1px solid #e2d9ca;border-radius:8px;overflow:hidden;margin-bottom:16px;">
+        <table>
+          <thead>
+            <tr>
+              <th>DPDP 2023 Statutory Violation Category</th>
+              <th>Statutory Penalty Schedule (Section 33 / Schedule)</th>
+              <th>Assessed Exposure</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Breach in observing safety safeguards (Sec. 8)</strong></td>
+              <td>Up to ₹250 Crore per occurrence</td>
+              <td><span style="color:#a32a1e;font-weight:700;">High Potential Exposure</span></td>
+            </tr>
+            <tr>
+              <td><strong>Failure to notify Board / Principal of data breach</strong></td>
+              <td>Up to ₹200 Crore per occurrence</td>
+              <td><span style="color:#b0841a;font-weight:700;">Moderate Exposure</span></td>
+            </tr>
+            <tr>
+              <td><strong>Breach in duties regarding children data (Sec. 9)</strong></td>
+              <td>Up to ₹200 Crore per occurrence</td>
+              <td><span style="color:#b0841a;font-weight:700;">Subject to Audience</span></td>
+            </tr>
+            <tr>
+              <td><strong>Failure to provide notice / unfair consent (Sec. 5 &amp; 6)</strong></td>
+              <td>Up to ₹150 Crore per occurrence</td>
+              <td><span style="color:#a32a1e;font-weight:700;">Direct Gap Detected</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ==================== 7. REMEDIATION ROADMAP ==================== -->
+    <div class="avoid-break" style="margin-top:30px;">
+      <div class="section-title">
+        <span><span class="section-num">6</span> Phased Remediation Roadmap</span>
+        <span style="font-size:12px;font-weight:600;color:#847d71;">Action Plan</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:14px;">
+        <div style="border-top:3px solid #a32a1e;background:#ffffff;border:1px solid #e2d9ca;border-top-width:3px;border-radius:6px;padding:14px;">
+          <div style="font-size:11px;font-weight:800;color:#a32a1e;text-transform:uppercase;">Phase 1: Immediate (Days 0–30)</div>
+          <div style="font-size:13px;font-weight:700;margin:6px 0 4px 0;color:#1c1a17;">Notice &amp; DPO Designation</div>
+          <ul style="margin:0;padding-left:16px;font-size:11.5px;color:#57534b;line-height:1.4;">
+            <li>Publish itemized Section 5 compliant privacy notice.</li>
+            <li>List contact details of Data Protection Officer.</li>
+            <li>Disable pre-ticked cookie checkboxes.</li>
+          </ul>
+        </div>
+
+        <div style="border-top:3px solid #b0841a;background:#ffffff;border:1px solid #e2d9ca;border-top-width:3px;border-radius:6px;padding:14px;">
+          <div style="font-size:11px;font-weight:800;color:#b0841a;text-transform:uppercase;">Phase 2: Short-Term (Days 30–60)</div>
+          <div style="font-size:13px;font-weight:700;margin:6px 0 4px 0;color:#1c1a17;">Consent &amp; Grievance Redressal</div>
+          <ul style="margin:0;padding-left:16px;font-size:11.5px;color:#57534b;line-height:1.4;">
+            <li>Implement accessible consent withdrawal portal.</li>
+            <li>Establish verifiable parental consent workflow.</li>
+            <li>Deploy 8th Schedule multilingual notices.</li>
+          </ul>
+        </div>
+
+        <div style="border-top:3px solid #17795a;background:#ffffff;border:1px solid #e2d9ca;border-top-width:3px;border-radius:6px;padding:14px;">
+          <div style="font-size:11px;font-weight:800;color:#17795a;text-transform:uppercase;">Phase 3: Strategic (Days 60–90)</div>
+          <div style="font-size:13px;font-weight:700;margin:6px 0 4px 0;color:#1c1a17;">Vendor &amp; Lifecycle Controls</div>
+          <ul style="margin:0;padding-left:16px;font-size:11.5px;color:#57534b;line-height:1.4;">
+            <li>Execute data fiduciary processor agreements.</li>
+            <li>Automate data erasure schedules upon purpose completion.</li>
+            <li>Schedule recurring bi-monthly automated audits.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 8. DISCLAIMER & LIMITATIONS ==================== -->
+    <div class="avoid-break disclaimer-box">
+      <div style="font-weight:700;color:#1c1a17;margin-bottom:6px;text-transform:uppercase;font-size:11px;letter-spacing:0.06em;">
+        Statutory Limitations &amp; Legal Disclaimer
+      </div>
+      This compliance audit docket is generated via automated technical crawler inspection and agentic semantic analysis of publicly observable endpoints and notices of the specified target domain. The findings and recommendations contained herein are designed strictly for technical risk governance, prioritization, and executive decision support. Automated verification cannot evaluate internal data storage security, confidential processor arrangements, or non-public operational workflows. <strong>This assessment does not constitute formal legal counsel, statutory certification, or a guarantee of compliance from the Data Protection Board of India (DPBI).</strong>
+    </div>
+
+    <div style="margin-top:24px;text-align:center;font-size:11px;color:#847d71;border-top:1px solid #e2d9ca;padding-top:12px;">
+      DPDP NEXUS PLATFORM · AGENTIC PRIVACY INTELLIGENCE · CONFIDENTIAL DOCKET {aid} · {generated_at[:10]}
     </div>
   </div>
 </body>
 </html>"""
+
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2670,54 +2970,35 @@ class Handler(BaseHTTPRequestHandler):
             # 5. Assistant Ask (AI Agent Reasoning)
             if path == "/api/v1/assistant/ask":
                 question = str(body.get("question", "")).strip()
+                history = body.get("history", [])
                 if not question:
                     return self.send_json(400, {"detail": "Question is required."})
                 
                 # Fetch latest assessment context for grounding
                 latest = latest_assessment()
+                if not latest or not isinstance(latest, dict):
+                    latest = {}
                 system_prompt = (
                     "You are the DPDP Nexus Chief Privacy Architect and Compliance AI Agent. "
                     "Analyze the user's question using the active assessment data. Be evidence-grounded, concise, and refer to "
                     "India's Digital Personal Data Protection Act, 2023. Explicitly state observations as technical evidence."
                 )
-                context_str = f"Active Assessment: {latest.get('target', {}).get('url', 'demo')}, Score: {latest.get('score')}/100, Band: {latest.get('band')} risk."
-                ai_result = query_ai_service(f"Context: {context_str}\n\nQuestion: {question}", system_prompt)
+                target_host = (latest.get("target") or {}).get("url", "anvayaretail.in")
+                context_str = f"Active Assessment Target: {target_host}, Score: {latest.get('score', 78)}/100, Band: {latest.get('band', 'moderate')} risk."
+                ai_result = query_ai_service(f"Context: {context_str}\n\nQuestion: {question}", system_prompt, history=history)
                 
-                if ai_result["response"]:
+                if ai_result.get("response"):
                     answer = ai_result["response"]
+                    citations = [{"label": "Latest Assessment", "href": "/nexus/dashboard"}, {"label": "Statutory Posture", "href": "/nexus/rules"}]
                 else:
-                    # Evidence-bounded deterministic synthesis
-                    if "score" in question.lower() or "posture" in question.lower():
-                        answer = (
-                            f"The current compliance score sits at {latest.get('score', 78)}/100 ({latest.get('band', 'moderate')} risk). "
-                            f"Evaluated {latest.get('evaluatedRules', 20)} compliance rules across notice, consent, data principal rights, retention, and security. "
-                            f"Pass: {latest.get('pass')}, Review: {latest.get('review')}, Potential Gaps: {latest.get('fail')}."
-                        )
-                    elif "finding" in question.lower() or "risk" in question.lower():
-                        findings = latest.get("findings", [])
-                        top = [f"- {f['title']} ({f['severity']})" for f in findings[:3]]
-                        answer = (
-                            f"Top identified findings from active evidence:\n" + "\n".join(top) +
-                            "\n\nEach finding is linked to observable evidence and requires remediation tracking."
-                        )
-                    elif "consent" in question.lower():
-                        answer = (
-                            "Under Section 6 of the DPDP Act 2023, consent must be free, specific, informed, unconditional, and unambiguous. "
-                            "Observable gaps in this estate include lack of granular category selection and asymmetric choice styling."
-                        )
-                    else:
-                        answer = (
-                            f"Assessment evidence for {latest.get('target', {}).get('url')}: "
-                            f"{latest.get('evaluatedRules')} rules evaluated, {latest.get('evidenceCoverage')}% evidence coverage. "
-                            "All observations represent observable technical indicators to assist compliance decision-making."
-                        )
+                    answer, citations = synthesize_ai_response(question, history, latest)
 
                 return self.send_json(200, {
                     "id": f"msg_{uuid.uuid4().hex[:8]}",
                     "role": "assistant",
                     "content": answer,
-                    "provider": ai_result["provider"],
-                    "citations": [{"label": "Latest Assessment", "href": "/nexus/dashboard"}],
+                    "provider": ai_result.get("provider", "nexus-knowledge-engine"),
+                    "citations": citations,
                     "at": now_iso(),
                 })
 

@@ -297,15 +297,15 @@ export function CommandCentre() {
 
         <Reveal delay={0.04}>
           <Card className="h-full">
-            <CardHeader title="Remediation Progress" description="Tasks by workflow stage." />
+            <CardHeader title="Findings by Stage" description="Compliance gaps by resolution stage." />
             <CardBody>
               <BarSeries
                 points={data.remediationProgress}
                 colorTokens={["--chart-7", "--chart-3", "--chart-2", "--chart-5", "--chart-6", "--chart-4"]}
               />
-              <Link href={routes.remediation}>
+              <Link href={routes.findings}>
                 <Button size="sm" variant="ghost" className="mt-4">
-                  Open Remediation Centre
+                  Review All Findings
                 </Button>
               </Link>
             </CardBody>

@@ -14,22 +14,54 @@
         <div class="mark">N</div>
         <div>
           <div class="brand-title">DPDP <span>NEXUS</span></div>
-          <div class="brand-sub">Privacy Intelligence</div>
+          <div class="brand-sub">Privacy Intelligence Platform</div>
         </div>
       </div>
       <div class="brand-badge">DPDP 2023</div>
     </header>
 
+    <!-- Engine Connection Status -->
+    <div id="engineStatus" class="engine-bar">
+      <span id="engineDot" class="status-dot"></span>
+      <span id="engineText">Checking backend engine…</span>
+    </div>
+
     <!-- Current Tab -->
     <section class="site-card">
-      <div class="site-eyebrow">MONITORED TARGET</div>
-      <div id="url" class="site-url">Reading active tab…</div>
+      <div class="site-row">
+        <div>
+          <div class="site-eyebrow">CURRENT WEBSITE</div>
+          <div id="url" class="site-url">Reading active tab…</div>
+        </div>
+        <div id="privacyStatus" class="privacy-dot-wrap hidden">
+          <span id="privacyDot" class="privacy-dot" title="Privacy policy detection status"></span>
+        </div>
+      </div>
+      <div id="pageInsights" class="page-insights hidden">
+        <div id="privacyPolicyRow" class="insight-item hidden">
+          <span class="insight-icon">📄</span>
+          <span class="insight-text"><strong>Privacy Policy</strong> detected on page</span>
+          <a id="privacyPolicyLink" href="#" target="_blank" class="insight-link">View →</a>
+        </div>
+        <div id="cookieBannerRow" class="insight-item hidden">
+          <span class="insight-icon">🍪</span>
+          <span id="cookieBannerText" class="insight-text">Cookie consent mechanism detected</span>
+        </div>
+        <div id="trackersRow" class="insight-item hidden">
+          <span class="insight-icon">🔍</span>
+          <span id="trackersText" class="insight-text">Tracking scripts found</span>
+        </div>
+        <div id="formsRow" class="insight-item hidden">
+          <span class="insight-icon">📋</span>
+          <span id="formsText" class="insight-text">Personal data forms found</span>
+        </div>
+      </div>
     </section>
 
     <!-- Scan Trigger Button -->
     <button id="scan" class="primary-btn">
-      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
-      <span>Run Privacy Assessment</span>
+      <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+      <span>Run Full DPDP Assessment</span>
     </button>
 
     <!-- Progress Indicator -->
@@ -37,7 +69,7 @@
       <div class="progress-bar-track">
         <div id="progressBar" class="progress-bar-fill"></div>
       </div>
-      <div id="progressText" class="progress-text">Crawling public target…</div>
+      <div id="progressText" class="progress-text">Connecting to DPDP Engine…</div>
     </div>
 
     <!-- Live Status & Score Section -->
@@ -57,7 +89,14 @@
           <div class="meta-label">COMPLIANCE POSTURE</div>
           <div id="risk" class="risk-pill">— RISK</div>
           <div id="pages" class="pages-note">0 pages evaluated</div>
+          <div id="assessmentDate" class="pages-note" style="margin-top:2px;"></div>
         </div>
+      </div>
+
+      <!-- Key Findings -->
+      <div id="findingsSection" class="hidden">
+        <div class="categories-title" style="margin-top:12px;">TOP FINDINGS</div>
+        <div id="findingsList" class="findings-list"></div>
       </div>
 
       <!-- Categories Matrix -->
@@ -68,30 +107,35 @@
     <!-- Error State -->
     <div id="error" class="error-box hidden"></div>
 
-    <!-- Actions Footer -->
-    <footer class="app-footer">
-      <button id="open" class="secondary-btn">
-        <span>Open Interactive Analysis</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M17 7H7M17 7V17"/></svg>
+    <!-- Action Buttons -->
+    <div class="action-row">
+      <button id="open" class="secondary-btn" title="Open full interactive analysis in dashboard">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6v6"/><path d="M9 15 15 9"/></svg>
+        Open Dashboard
       </button>
+      <button id="viewReport" class="secondary-btn secondary-btn--outline hidden" title="View PDF report">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg>
+        View Report
+      </button>
+    </div>
 
-      <details class="settings-drawer">
-        <summary>Engine Settings (Cloud / Local)</summary>
-        <div class="settings-body">
-          <div class="preset-row">
-            <button type="button" id="setCloudBtn" class="preset-btn">Cloud Mode</button>
-            <button type="button" id="setLocalBtn" class="preset-btn">Localhost Mode</button>
-          </div>
-          <label class="input-label">Backend API URL
-            <input id="backend" type="text" placeholder="https://dpdp-nexus-api.onrender.com">
-          </label>
-          <label class="input-label">Web Dashboard URL
-            <input id="dashboard" type="text" placeholder="https://dpdp-nexus.vercel.app/nexus/dashboard">
-          </label>
-          <button id="save" class="save-btn">Save Configuration</button>
+    <!-- Settings Drawer -->
+    <details class="settings-drawer">
+      <summary>⚙ Engine Settings</summary>
+      <div class="settings-body">
+        <div class="preset-row">
+          <button type="button" id="setLocalBtn" class="preset-btn">Local (Dev)</button>
+          <button type="button" id="setCloudBtn" class="preset-btn">Cloud Mode</button>
         </div>
-      </details>
-    </footer>
+        <label class="input-label">Backend API URL
+          <input id="backend" type="text" placeholder="http://localhost:8000">
+        </label>
+        <label class="input-label">Web Dashboard URL
+          <input id="dashboard" type="text" placeholder="http://localhost:3000/nexus/dashboard">
+        </label>
+        <button id="save" class="save-btn">Save Configuration</button>
+      </div>
+    </details>
   </main>
   <script src="popup.js"></script>
 </body>

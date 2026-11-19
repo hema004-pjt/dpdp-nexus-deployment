@@ -22,7 +22,7 @@ const CHAPTERS: Chapter[] = [
   { id: "map", step: "07", title: "A data map is assembled", body: "Principal → data → purpose → system → third party. Every edge carries evidence, not assumption." },
   { id: "agents", step: "08", title: "Specialist agents evaluate it", body: "Consent, notice, rights, retention, security, children, grievance, sharing and interface fairness — each with its own mandate and confidence." },
   { id: "findings", step: "09", title: "Findings are produced", body: "What was found, where, why it matters, which requirement it relates to, how confident the system is, and what would fix it." },
-  { id: "remediation", step: "10", title: "Remediation is tracked", body: "Detected → assigned → in progress → review → verified → closed. Ownership, department, due date, evidence." },
+  { id: "reports", step: "10", title: "Audit reports are generated", body: "Executive summary, technical findings, and DPDP Act statutory mapping in PDF, CSV, and HTML formats." },
   { id: "trust", step: "11", title: "Trust becomes measurable", body: "Not a certificate. A traceable, re-runnable picture of what a website appears to do with personal information." },
 ];
 
@@ -268,24 +268,24 @@ function StoryVisual({
     );
   }
 
-  if (id === "remediation") {
-    const stages = ["Detected", "Assigned", "In Progress", "Review", "Verified", "Closed"];
+  if (id === "reports") {
+    const reportFormats = ["PDF Executive Brief", "Technical Findings CSV", "Statutory HTML Digest", "Evidence Archive"];
     return (
       <div className={common}>
         <div className="flex flex-wrap items-center gap-1.5">
-          {stages.map((stage, index) => (
-            <span key={stage} className="flex items-center gap-1.5">
+          {reportFormats.map((format, index) => (
+            <span key={format} className="flex items-center gap-1.5">
               <span
                 className={cn(
                   "rounded-full px-2.5 py-1 text-2xs font-medium",
-                  index <= 2 ? "bg-surface-inverse text-ink-inverse" : "bg-subtle text-ink-tertiary",
+                  index === 0 ? "bg-surface-inverse text-ink-inverse" : "bg-subtle text-ink-tertiary",
                 )}
               >
-                {stage}
+                {format}
               </span>
-              {index < stages.length - 1 ? (
+              {index < reportFormats.length - 1 ? (
                 <span aria-hidden className="text-ink-tertiary">
-                  ›
+                  ·
                 </span>
               ) : null}
             </span>

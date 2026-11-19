@@ -81,6 +81,7 @@ export interface User {
   organisationId: string;
   avatarInitials: string;
   createdAt: string;
+  photoURL?: string;
 }
 
 export interface Organisation {

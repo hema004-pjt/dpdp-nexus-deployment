@@ -21,15 +21,17 @@ import { useService } from "@/hooks/useService";
 import { getCurrentUserSync } from "@/services/organisationService";
 
 import { listFindings } from "@/services/findingService";
-import { listRemediation } from "@/services/governanceService";
 import { listNotifications } from "@/services/notificationService";
 import { cn } from "@/lib/cn";
+import { useAuth } from "@/contexts/AuthContext";
 
 const demoUser = getCurrentUserSync();
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { user, logout } = useAuth();
+  const currentUser = user || demoUser;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -37,18 +39,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
   const findings = useService(() => listFindings(), []);
-  const remediation = useService(() => listRemediation(), []);
   const notifications = useService(() => listNotifications(), []);
 
   const badges = useMemo(
     () => ({
       findings: (findings.data ?? []).filter((item) => item.status === "open" || item.status === "review").length,
-      remediation: (remediation.data ?? []).filter(
-        (item) => item.stage !== "closed" && item.stage !== "verified",
-      ).length,
       notifications: (notifications.data ?? []).filter((item) => !item.read).length,
     }),
-    [findings.data, remediation.data, notifications.data],
+    [findings.data, notifications.data],
   );
 
   useEffect(
@@ -245,7 +243,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
 
             <div className="ml-auto flex items-center gap-1">
-              <DemoBadge compact label="Live Engine" className="mr-1 hidden md:inline-flex" />
+              <DemoBadge compact label="Engine Active" className="mr-1 hidden md:inline-flex" />
               <Button
                 size="sm"
                 variant="secondary"
@@ -266,8 +264,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-label="Account menu"
                   className="flex h-10 items-center gap-2 rounded-md px-2 text-sm text-ink-secondary hover:bg-subtle"
                 >
-                  <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-inverse text-2xs font-bold text-ink-inverse">
-                    {demoUser.avatarInitials}
+                  {currentUser.photoURL ? (
+                    <img
+                      src={currentUser.photoURL}
+                      alt={currentUser.name}
+                      className="h-7 w-7 rounded-full object-cover ring-1 ring-line"
+                    />
+                  ) : (
+                    <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-inverse text-2xs font-bold text-ink-inverse">
+                      {currentUser.avatarInitials}
+                    </span>
+                  )}
+                  <span className="hidden text-xs font-medium text-ink md:inline-block">
+                    {currentUser.name}
                   </span>
                   <ChevronDown className="hidden h-3.5 w-3.5 sm:block" aria-hidden />
                 </button>
@@ -278,11 +287,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.15 }}
-                      className="absolute right-0 top-12 z-50 w-60 overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
+                      className="absolute right-0 top-12 z-50 w-64 overflow-hidden rounded-lg border border-line bg-surface shadow-lg"
                     >
                       <div className="border-b border-line-subtle px-4 py-3">
-                        <p className="text-sm font-medium text-ink">{demoUser.name}</p>
-                        <p className="truncate text-xs text-ink-tertiary">{demoUser.email}</p>
+                        <div className="flex items-center gap-3">
+                          {currentUser.photoURL ? (
+                            <img
+                              src={currentUser.photoURL}
+                              alt={currentUser.name}
+                              className="h-9 w-9 rounded-full object-cover ring-1 ring-line"
+                            />
+                          ) : (
+                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-surface-inverse text-xs font-bold text-ink-inverse">
+                              {currentUser.avatarInitials}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-ink">{currentUser.name}</p>
+                            <p className="truncate text-xs text-ink-tertiary">{currentUser.email}</p>
+                          </div>
+                        </div>
                       </div>
                       <Link
                         href={routes.settings}
@@ -298,14 +322,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       >
                         Switch to Citizen Mode
                       </Link>
-                      <Link
-                        href={routes.home}
-                        onClick={() => setUserMenuOpen(false)}
-                        className="flex items-center gap-2 border-t border-line-subtle px-4 py-2.5 text-sm text-ink-secondary hover:bg-subtle hover:text-ink"
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setUserMenuOpen(false);
+                          await logout();
+                          router.push(routes.signIn);
+                        }}
+                        className="flex w-full items-center gap-2 border-t border-line-subtle px-4 py-2.5 text-sm text-risk-critical hover:bg-subtle"
                       >
                         <LogOut className="h-3.5 w-3.5" aria-hidden />
-                        Leave workspace
-                      </Link>
+                        Sign out
+                      </button>
                     </motion.div>
                   ) : null}
                 </AnimatePresence>

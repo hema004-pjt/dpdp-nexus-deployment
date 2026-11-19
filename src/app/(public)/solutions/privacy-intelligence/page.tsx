@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Crosshair, FileSearch, GitBranch, Radar, Scale, Sparkles } from "lucide-react";
+import { FileSearch, GitBranch, Radar, Scale, ShieldCheck, Sparkles } from "lucide-react";
 import { routes } from "@/config/routes";
 import { CtaBand, FeatureGrid, MarketingHero, SplitFeature } from "@/features/marketing/Sections";
 
@@ -17,7 +17,7 @@ export default function PrivacyIntelligencePage() {
         title="Observe what a website does. Not what it says it does."
         body="Nexus reads the live surface — forms, cookies, network activity, the published notice — and reconciles the two. Where they disagree, that disagreement becomes an evidenced finding."
         primary={{ label: "Run a demo assessment", href: routes.scan }}
-        secondary={{ label: "See the Privacy X-Ray", href: routes.xray }}
+        secondary={{ label: "Browse the Evidence Vault", href: routes.evidence }}
         aside={
           <div className="rounded-xl border border-line bg-surface p-6">
             <p className="text-eyebrow">A finding, in full</p>
@@ -49,7 +49,7 @@ export default function PrivacyIntelligencePage() {
         title="Assessment output that survives a second opinion."
         items={[
           { icon: Radar, title: "Live assessment", body: "Agents activate visibly, with an activity feed you can read while it runs.", href: routes.live },
-          { icon: Crosshair, title: "Privacy X-Ray", body: "Discovered fields overlaid on the page, each with purpose, context, consent evidence and confidence.", href: routes.xray },
+          { icon: ShieldCheck, title: "Evidence vault", body: "Hashed artefacts with timestamps, agent attribution and finding linkage — ready for auditor review.", href: routes.evidence },
           { icon: GitBranch, title: "Data flow", body: "An interactive map from the individual to every third party that appears to receive something.", href: routes.dataFlow },
           { icon: Sparkles, title: "Specialist agents", body: "Eleven mandates rather than one monolithic scan, each reporting its own confidence.", href: routes.agents },
           { icon: Scale, title: "Rule evaluation", body: "Requirement-linked rules with declared tests and honest outcomes, including insufficient evidence.", href: routes.rules },

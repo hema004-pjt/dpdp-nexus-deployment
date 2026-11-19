@@ -4,7 +4,6 @@ import { demoEvidence } from "@/data/evidence";
 import { demoFindings } from "@/data/findings";
 import { demoThirdParties } from "@/data/governance";
 import { demoExplorerTopics } from "@/data/platform";
-import { demoDataFields } from "@/data/xray";
 import { CATEGORY_LABEL, SEVERITY_LABEL } from "@/lib/format";
 import type { SearchResult } from "@/types";
 
@@ -29,16 +28,6 @@ function buildIndex(): SearchResult[] {
       detail: `${SEVERITY_LABEL[finding.severity]} · ${CATEGORY_LABEL[finding.category]} · confidence ${finding.confidence.toFixed(2)}`,
       href: routes.finding(finding.id),
       group: "Findings",
-    });
-  });
-
-  demoDataFields.forEach((field) => {
-    results.push({
-      id: `field:${field.id}`,
-      label: `${field.label} — ${field.discoveredOn}`,
-      detail: field.observedContext,
-      href: routes.xray,
-      group: "Privacy X-Ray",
     });
   });
 

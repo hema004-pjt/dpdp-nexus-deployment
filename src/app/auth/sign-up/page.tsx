@@ -1,12 +1,25 @@
-import type { Metadata } from "next";
+"use client";
+
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AuthShell } from "@/layouts/AuthShell";
 import { routes } from "@/config/routes";
 import { SignUpForm } from "@/features/auth/AuthForms";
-
-export const metadata: Metadata = { title: "Create Account" };
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function SignUpPage() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace(routes.commandCentre);
+    }
+  }, [user, loading, router]);
+
+  if (loading || user) return null;
+
   return (
     <AuthShell
       title="Create your account"

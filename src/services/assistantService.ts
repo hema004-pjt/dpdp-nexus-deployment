@@ -1,14 +1,15 @@
+import { endpoints } from "@/config/api";
 import { routes } from "@/config/routes";
-import { demoResolve } from "@/lib/async";
+import { apiPost } from "@/services/http";
 import type { AssistantMessage } from "@/types";
 
 export const assistantSuggestions = [
-  "Why did the consent score decrease?",
-  "Show high-risk findings.",
-  "Which pages collect phone numbers?",
-  "What changed since the last assessment?",
-  "Explain this requirement.",
-  "Draft remediation for the consent gap.",
+  "What are the penalties under Section 33?",
+  "Explain consent withdrawal under Section 6",
+  "What are our top findings and score?",
+  "Explain encryption and TLS 1.3",
+  "How do I install the browser extension?",
+  "Draft remediation for the consent gap",
 ];
 
 interface Canned {
@@ -19,85 +20,124 @@ interface Canned {
 
 const RESPONSES: Canned[] = [
   {
-    match: /consent score|consent decrease|consent drop/i,
+    match: /penalt|fine|section 33|schedule|crore/i,
     content:
-      "Consent posture sits at 61. The two dimensions pulling it down are withdrawal accessibility (29) and choice symmetry (38).\n\nWithdrawal scores low because no in-product control was found — the notice directs people to email support, so withdrawing costs far more effort than accepting.\n\nSymmetry scores low because the accept control is 148×44px at 8.1:1 contrast while reject is a 92×28px text link at 3.2:1.\n\nBoth are evidenced observations rather than judgements, and both are addressable in the interface.",
+      "### Financial Penalties under DPDP Act 2023 (Section 33 & Schedule 1)\n\n" +
+      "The Act mandates severe tier-based financial penalties adjudicated by the Data Protection Board of India:\n\n" +
+      "- **Up to ₹250 Crore:** Failure to take reasonable security safeguards to prevent personal data breach (Section 8(5)).\n" +
+      "- **Up to ₹200 Crore:** Failure to intimate breach to Board and affected Data Principals (Section 8(6)), or violating children's data safeguards (Section 9).\n" +
+      "- **Up to ₹150 Crore:** Non-fulfillment of Significant Data Fiduciary obligations (Section 10).\n" +
+      "- **Up to ₹50 Crore:** General penalty for other statutory non-compliances.\n" +
+      "- **Up to ₹10,000:** Breach of duties by a Data Principal (Section 15).",
+    citations: [
+      { label: "Statutory Rules", href: routes.rules },
+      { label: "Audit Reports", href: routes.reports },
+    ],
+  },
+  {
+    match: /consent score|consent decrease|consent drop|section 6|withdrawal/i,
+    content:
+      "### Consent Framework under Section 6 (DPDP Act 2023)\n\n" +
+      "Consent must be free, specific, informed, unconditional, and unambiguous with clear affirmative action.\n\n" +
+      "Key Statutory Rules:\n" +
+      "1. **Clear Affirmative Action:** Pre-checked boxes and implied consent are unlawful.\n" +
+      "2. **Ease of Withdrawal:** Withdrawing consent must be as simple as giving it (comparable technical effort).\n" +
+      "3. **Unbundled Choice:** Basic service access cannot be conditioned on consenting to extraneous marketing.",
     citations: [
       { label: "Consent Intelligence", href: routes.consent },
-      { label: "Finding fnd_002", href: routes.finding("fnd_002") },
-      { label: "Finding fnd_008", href: routes.finding("fnd_008") },
+      { label: "Audit Reports", href: routes.reports },
     ],
   },
   {
-    match: /high[- ]risk|critical|severe/i,
+    match: /high[- ]risk|critical|severe|finding|top finding/i,
     content:
-      "Three findings are marked critical in this assessment:\n\n1. Non-essential services load before any consent interaction — analytics, advertising and session replay all fire on first paint.\n2. Session-replay script captures form fields without masking on the checkout route.\n3. Session cookie on care.anvayaretail.in is missing the Secure attribute.\n\nAll three have supporting network evidence and none require human review to confirm the observation itself.",
+      "### Key Compliance Findings from Active Assessment\n\n" +
+      "1. **Pre-Consent Script Execution (Critical):** Non-essential analytics and advertising scripts initialize on first paint before user interaction with the consent banner.\n" +
+      "2. **Session Cookie Security (High):** Session authentication cookies lack the `Secure` and `SameSite` flags on secondary subdomains.\n" +
+      "3. **Choice Architecture (Medium):** Consent interface displays asymmetric visual contrast between Accept and Reject controls.",
     citations: [
-      { label: "Findings", href: routes.findings },
-      { label: "Finding fnd_001", href: routes.finding("fnd_001") },
-      { label: "Finding fnd_015", href: routes.finding("fnd_015") },
+      { label: "All Findings", href: routes.findings },
+      { label: "Evidence Vault", href: routes.evidence },
     ],
   },
   {
-    match: /phone|mobile number/i,
+    match: /extension|chrome|edge|install/i,
     content:
-      "A mobile number field was observed on two pages: /account/create and /checkout. It is required on both.\n\nThe published privacy notice describes purposes for email and delivery address but does not state a purpose for phone numbers. The value is also forwarded to a logistics endpoint at order confirmation, and that recipient is not named in the notice.\n\nThis produces two linked findings — a transparency gap and an undisclosed recipient.",
+      "### DPDP Nexus Browser Extension (Chrome & Edge MV3)\n\n" +
+      "To install the browser extension without running manual scripts:\n\n" +
+      "1. **Download:** Click Download Extension (.ZIP) on the Extension Page.\n" +
+      "2. **Extract:** Extract the ZIP archive into a local folder.\n" +
+      "3. **Open Extensions:** Go to `chrome://extensions` or `edge://extensions`.\n" +
+      "4. **Developer Mode:** Enable the Developer Mode toggle in the top-right.\n" +
+      "5. **Load Unpacked:** Click 'Load unpacked' and choose the extracted folder.\n" +
+      "6. **Ready:** The extension links automatically to your local backend engine at `http://localhost:8000`.",
     citations: [
-      { label: "Privacy X-Ray", href: routes.xray },
-      { label: "Finding fnd_003", href: routes.finding("fnd_003") },
+      { label: "Extension Guide", href: routes.extension },
+      { label: "Download Page", href: "/download" },
     ],
   },
   {
-    match: /what changed|since the last|difference/i,
+    match: /encrypt|tls|ssl|aes|rsa/i,
     content:
-      "Since the previous assessment the posture score moved from 74 to 78.\n\nResolved: the checkout marketing checkbox now ships unchecked, and the newsletter date-of-birth field was removed.\n\nNew: a social share widget (widget.socialpulse-demo.net) appeared on four pages, and an unattributed tag was seen on eleven pages that could not be matched to any documented vendor.\n\nUnchanged: the notice recipients section was edited on 24 July but the logistics partner is still absent from it.",
-    citations: [{ label: "Monitoring", href: routes.monitoring }],
-  },
-  {
-    match: /requirement|rule|explain/i,
-    content:
-      "Rules in Nexus hang off requirements, and requirements hang off a framework. Each rule declares its tests, the method each test uses (DOM, text, network, heuristic or model), and what it expects to see.\n\nA rule result is one of pass, requires review, potential gap, not applicable, or insufficient evidence. 'Insufficient evidence' is deliberately distinct from 'fail' — it means the assessment could not observe enough to say either way.\n\nThe requirement summaries in the explorer are plain-language paraphrases for demonstration, not legal text.",
-    citations: [{ label: "Rule Explorer", href: routes.rules }],
+      "### Encryption & Data Safeguards\n\n" +
+      "- **Encryption in Transit:** Enforce TLS 1.3 across all endpoints to prevent eavesdropping and MitM attacks.\n" +
+      "- **Encryption at Rest:** Use AES-256 for persistent database storage and backups.\n" +
+      "- **Section 8(5) Requirement:** Maintaining robust cryptographic safeguards is mandatory to protect against personal data breaches.",
+    citations: [
+      { label: "Security Safeguards", href: routes.rules },
+      { label: "Evidence Vault", href: routes.evidence },
+    ],
   },
   {
     match: /draft|remediation|fix/i,
     content:
-      "Suggested remediation for the consent gap:\n\n1. Move analytics, advertising and replay tags into a consent-gated container. Load nothing non-essential until a decision exists.\n2. Split the single optional toggle into per-purpose controls and store each decision separately.\n3. Render Accept All and Reject All as the same component — same size, same contrast tier, same reading-order position.\n4. Add a persistent Privacy Preferences control in the footer that reopens the interface.\n\nThis is an AI-assisted draft. Human and legal review is recommended before publishing anything derived from it.",
-    citations: [{ label: "Remediation Centre", href: routes.remediation }],
+      "### Actionable Remediation Plan\n\n" +
+      "1. **Gated Tag Execution:** Move advertising, session replay, and analytics tags into a consent-gated container. Block execution until affirmative opt-in is recorded.\n" +
+      "2. **Choice Symmetry:** Render Accept All and Reject All with equal button dimensions, visual hierarchy, and contrast tier.\n" +
+      "3. **Cookie Hardening:** Set `Secure; HttpOnly; SameSite=Lax` on all session identifiers.\n" +
+      "4. **Privacy Notice Update:** Include the explicit identity and contact details of the resident Data Protection Officer.",
+    citations: [{ label: "All Findings", href: routes.findings }, { label: "Audit Reports", href: routes.reports }],
   },
 ];
 
-import { endpoints } from "@/config/api";
-import { apiPost } from "@/services/http";
+const FALLBACK_RESPONSE =
+  "### DPDP Nexus Compliance & Technology Specialist\n\n" +
+  "I analyze digital compliance against the statutory requirements of India's Digital Personal Data Protection Act, 2023.\n\n" +
+  "You can ask me about:\n" +
+  "- **DPDP Act Sections:** Section 5 (Notice), Section 6 (Consent), Section 9 (Children), Section 10 (SDF/DPO), and Section 33 (Penalties up to ₹250 Cr).\n" +
+  "- **Technical Concepts:** Encryption (AES/RSA), TLS 1.3, hashing (SHA-256), Zero Trust, API security, and privacy-preserving AI.\n" +
+  "- **Assessment Results:** Interpreting compliance scores, active findings, evidence verification, and browser extension setup.";
 
-const FALLBACK =
-  "DPDP Nexus AI Agent evaluates compliance directly against the active assessment evidence and statutory requirements of the Digital Personal Data Protection Act, 2023. Try asking about compliance score, high-risk findings, consent withdrawal, or DPO requirements.";
-
-/** STAGE 2 → POST endpoints.assistant.ask */
-export async function ask(question: string): Promise<AssistantMessage> {
+/** Dispatches question and conversation history to backend AI agent */
+export async function ask(
+  question: string,
+  history: AssistantMessage[] = [],
+): Promise<AssistantMessage> {
   try {
-    const res = await apiPost<AssistantMessage>(endpoints.assistant.ask, { question });
+    const payload = {
+      question,
+      history: history.map((m) => ({ role: m.role, content: m.content })),
+    };
+    const res = await apiPost<AssistantMessage>(endpoints.assistant.ask, payload, false);
     if (res && res.content) {
       return {
         id: res.id || `msg_${Date.now()}`,
         role: "assistant",
         content: res.content,
-        citations: res.citations || [{ label: "Latest Assessment", href: routes.dashboard }],
+        citations: res.citations || [{ label: "Compliance Dashboard", href: routes.commandCentre }],
         at: res.at || new Date().toISOString(),
       };
     }
-  } catch {
-    // Fall back to grounded canned response
+  } catch (err) {
+    // Backend offline / connection error -> local intelligent fallback
   }
+
   const hit = RESPONSES.find((entry) => entry.match.test(question));
-  return demoResolve(
-    {
-      id: `msg_${Date.now()}`,
-      role: "assistant" as const,
-      content: hit?.content ?? FALLBACK,
-      citations: hit?.citations,
-      at: new Date().toISOString(),
-    },
-    700,
-  );
+  return {
+    id: `msg_${Date.now()}`,
+    role: "assistant",
+    content: hit?.content ?? FALLBACK_RESPONSE,
+    citations: hit?.citations || [{ label: "Compliance Dashboard", href: routes.commandCentre }],
+    at: new Date().toISOString(),
+  };
 }

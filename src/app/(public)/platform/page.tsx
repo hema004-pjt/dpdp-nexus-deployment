@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import {
-  Blocks,
   BookOpen,
   Boxes,
-  Crosshair,
   FileSearch,
+  FileText,
   GitBranch,
+  Landmark,
   Radar,
   ScanSearch,
   Scale,
@@ -49,14 +49,14 @@ export default function PlatformPage() {
         items={[
           { icon: ScanSearch, title: "Website Intelligence", body: "Quick, standard and deep assessments with explicit scope, subdomain control and per-option evidence capture.", href: routes.websiteIntelligence },
           { icon: Radar, title: "Live Assessment", body: "Watch agents activate in real time with a running activity feed rather than an opaque progress bar.", href: routes.live },
-          { icon: Crosshair, title: "Privacy X-Ray", body: "Every discovered data field mapped to where it was found, its declared purpose, and the consent evidence behind it.", href: routes.xray },
+          { icon: FileText, title: "Audit Reports", body: "Executive summary, technical findings, and DPDP Act statutory mapping in PDF, CSV, and HTML formats.", href: routes.reports },
           { icon: GitBranch, title: "Data Flow", body: "Principal → data → purpose → system → third party, with evidence and confidence on every edge.", href: routes.dataFlow },
           { icon: UserCheck, title: "Consent Intelligence", body: "Clarity, specificity, symmetry, granularity and withdrawal scored as separate dimensions.", href: routes.consent },
           { icon: Sparkles, title: "Agent Command Centre", body: "Eleven specialist agents, each with a mandate, a confidence level and its own evidence.", href: routes.agents },
           { icon: TriangleAlert, title: "Findings", body: "What, where, why, which requirement, how confident, what evidence, what to do, and whether a human must decide.", href: routes.findings },
           { icon: Scale, title: "Rule Explorer", body: "Framework → requirement → rule → test → evidence → result, including 'insufficient evidence' as a first-class outcome.", href: routes.rules },
           { icon: FileSearch, title: "Evidence Vault", body: "Hashed, timestamped artefacts linked to the findings and rules that depend on them.", href: routes.evidence },
-          { icon: Blocks, title: "Remediation", body: "A six-stage workflow with owner, department, due date and verification evidence.", href: routes.remediation },
+          { icon: Landmark, title: "Regulatory Oversight", body: "Statutory oversight and compliance audit views structured around India's DPDP Act 2023.", href: routes.regulatory },
           { icon: Boxes, title: "Third-Party Intelligence", body: "Every external service observed, what it appears to receive, and whether it was consent-gated.", href: routes.thirdParties },
           { icon: BookOpen, title: "DPDP Explorer", body: "Plain-language orientation on the concepts, roles, rights and obligations the assessment refers to.", href: routes.publicExplorer },
         ]}

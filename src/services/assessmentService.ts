@@ -9,7 +9,6 @@ import {
   primaryAssessment,
 } from "@/data/assessments";
 import { demoFlowEdges, demoFlowNodes } from "@/data/dataflow";
-import { demoDataFields } from "@/data/xray";
 import { demoResolve } from "@/lib/async";
 import { review2Service } from "@/services/review2Service";
 import type { AssessmentHistoryItem, LiveAssessment } from "@/types/liveAssessment";
@@ -19,7 +18,6 @@ import type {
   AssessmentDepth,
   AssessmentOptions,
   AssessmentStage,
-  DiscoveredDataField,
   FlowEdge,
   FlowNode,
 } from "@/types";
@@ -162,21 +160,6 @@ export async function startAssessment(input: {
 
 export function getActivityScript(): ActivityEvent[] {
   return demoActivityScript;
-}
-
-/** STAGE 2 → GET endpoints.assessment.xray(id) */
-export async function getXRayFields(): Promise<DiscoveredDataField[]> {
-  return route(
-    () => demoResolve(demoDataFields, 200),
-    async () => {
-      try {
-        return await apiGet<DiscoveredDataField[]>(endpoints.assessment.xray(currentAssessmentId()));
-      } catch {
-        return demoDataFields;
-      }
-    },
-    true,
-  );
 }
 
 /** STAGE 2 → GET endpoints.assessment.dataFlow(id) */

@@ -11,7 +11,7 @@ export const demoNotifications: AppNotification[] = [
   { id: "ntf_03", kind: "finding_detected", title: "Critical finding detected", detail: "Non-essential services load before any consent interaction", at: "2026-07-27T18:19:00+05:30", read: false, href: "/nexus/findings/fnd_001" },
   { id: "ntf_04", kind: "new_evidence", title: "83 evidence items captured", detail: "Screenshots, snapshots and network observations hashed and stored", at: "2026-07-27T18:41:00+05:30", read: true, href: "/nexus/evidence" },
   { id: "ntf_05", kind: "policy_changed", title: "Privacy notice changed", detail: "Recipients section modified on www.anvayaretail.in", at: "2026-07-24T09:15:00+05:30", read: true, href: "/nexus/monitoring" },
-  { id: "ntf_06", kind: "task_overdue", title: "Remediation task approaching due date", detail: "Align analytics cookie lifetime — due 06 Aug 2026", at: "2026-07-26T08:00:00+05:30", read: false, href: "/nexus/remediation" },
+  { id: "ntf_06", kind: "task_overdue", title: "Compliance finding review required", detail: "Align analytics cookie lifetime — statutory review", at: "2026-07-26T08:00:00+05:30", read: false, href: "/nexus/findings" },
   { id: "ntf_07", kind: "issue_resolved", title: "Finding verified as resolved", detail: "Marketing opt-in checkbox now ships unchecked", at: "2026-07-29T11:20:00+05:30", read: true, href: "/nexus/findings/fnd_009" },
   { id: "ntf_08", kind: "policy_changed", title: "New tracker observed", detail: "widget.socialpulse-demo.net first seen on 4 pages", at: "2026-07-22T13:45:00+05:30", read: true, href: "/nexus/third-parties" },
 ];

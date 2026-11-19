@@ -232,8 +232,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
 
           <div className="mt-10 border-t border-line pt-6">
             <p className="max-w-4xl text-xs leading-relaxed text-ink-tertiary">
-              {site.legalDisclaimer} {site.name} is an academic project. {site.stage}. All organisation,
-              website, vendor and assessment data shown in this build is fictional demonstration content.
+              {site.legalDisclaimer} {site.name} is a comprehensive privacy intelligence platform. {site.stage}.
             </p>
             <p className="mt-3 text-xs text-ink-tertiary">
               © {new Date().getFullYear()} {site.name}. Not affiliated with, endorsed by, or

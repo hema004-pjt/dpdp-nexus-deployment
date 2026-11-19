@@ -1,16 +1,29 @@
-import type { Metadata } from "next";
+"use client";
+
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AuthShell } from "@/layouts/AuthShell";
 import { routes } from "@/config/routes";
 import { SignInForm } from "@/features/auth/AuthForms";
-
-export const metadata: Metadata = { title: "Sign In" };
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function SignInPage() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && user) {
+      router.replace(routes.commandCentre);
+    }
+  }, [user, loading, router]);
+
+  if (loading || user) return null;
+
   return (
     <AuthShell
       title="Sign in"
-      description="Open the Anvaya Retail demonstration workspace."
+      description="Open the DPDP Nexus compliance workspace."
       footer={
         <>
           New to Nexus?{" "}

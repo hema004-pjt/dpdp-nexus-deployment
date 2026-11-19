@@ -1,145 +1,120 @@
 # DPDP NEXUS
-## Enterprise-Grade Agentic AI Privacy Intelligence & Compliance Platform
+## Enterprise AI Privacy Intelligence & Compliance Platform
+### Digital Personal Data Protection Act, 2023 (India)
 
-> **Intelligence for a Privacy-First Digital India**  
-> Aligned with India's **Digital Personal Data Protection Act, 2023 (DPDP Act 2023)**
+[![Render Deploy](https://img.shields.io/badge/Render-Ready-46e3b7?style=flat&logo=render&logoColor=white)](https://render.com)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776ab?style=flat&logo=python&logoColor=white)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688?style=flat&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![License: Proprietary](https://img.shields.io/badge/License-Proprietary-blue.svg)](LICENSE)
 
-DPDP NEXUS is an enterprise-grade AI compliance assessment and privacy intelligence platform. It features an agentic multi-agent architecture, real-time website crawler with strict SSRF & DNS rebinding protection, interactive 3D WebGL privacy intelligence globe, high-performance SQLite database vault, Manifest V3 Chrome & Microsoft Edge browser extensions, installable Progressive Web App (PWA), and native Android APK.
-
----
-
-## 🚀 Quick Start (Windows)
-
-We provide pre-configured Windows scripts for instant startup:
-
-1. **Start Complete Platform (Backend + Frontend + Browser Open):**
-   ```bat
-   START-ALL.bat
-   ```
-   *Automatically starts the Python API engine on port 8000, Next.js portal on port 3000, and launches http://localhost:3000/.*
-
-2. **Start Backend Only:**
-   ```bat
-   START-BACKEND.bat
-   ```
-
-3. **Start Frontend Only:**
-   ```bat
-   START-FRONTEND.bat
-   ```
-
-4. **Stop All Services:**
-   ```bat
-   STOP-ALL.bat
-   ```
+DPDP NEXUS is an enterprise-grade AI compliance assessment and privacy intelligence platform aligned with India's **Digital Personal Data Protection Act, 2023 (DPDP Act 2023)**. It provides automated website privacy notice crawling, tracker and cookie telemetry analysis, Section-by-Section statutory evaluation, cryptographic evidence vaults, consulting-grade PDF/HTML audit dockets, and browser extensions.
 
 ---
 
-## 📦 Deliverables & Download Packages
+## 🏛️ Project Structure
 
-All packages are available in the repository root and downloadable directly via the Web Portal at `/download`:
-
-| Package | File | Size | Description |
-|---|---|---|---|
-| **Complete Platform ZIP** | `DPDP-NEXUS-COMPLETE.zip` | ~7.3 MB | Full source code, backend, frontend, database, scripts & extensions |
-| **Chrome Extension** | `DPDP-NEXUS-CHROME-EXTENSION.zip` | ~28 KB | Manifest V3 extension for Google Chrome (Load Unpacked ready) |
-| **Microsoft Edge Extension** | `DPDP-NEXUS-EDGE-EXTENSION.zip` | ~28 KB | Manifest V3 extension for Microsoft Edge |
-| **Android Native App** | `DPDP-NEXUS-ANDROID.apk` | ~1.68 MB | Verified & signed release APK with offline fallback & bottom nav |
-
----
-
-## 🏛️ Platform Architecture
-
-### 1. Frontend Web Portal
-- **Framework:** Next.js 15 (App Router), React 19, TypeScript
-- **Styling & UI:** Tailwind CSS, Framer Motion, Radix UI Primitives, Lucide Icons
-- **Visualizations:** Three.js 3D Interactive Privacy Globe (`PrivacyGlobe3D`), Recharts, SVG circular dials, proximity-aware radar orbits (`NexusCore`)
-- **Portals:**
-  - **Landing Page:** 3D Privacy Intelligence Globe, platform statistics, DPDP Act overview, and instant scanner
-  - **Executive & Board Dashboard:** High-level statutory readiness, risk distributions, and compliance velocity
-  - **Agent Command Centre:** Multi-agent telemetry, live confidence meters, and individual agent findings
-  - **Evidence Vault:** Cryptographically hashed DOM, network, policy, and tracker artifacts
-  - **Role-Based Portals:** Organization, Government Regulator, Citizen, Auditor, and Developer
-
-### 2. Python Compliance Engine & Database
-- **Server:** High-performance, zero-external-dependency Python engine (`backend/server.py`) with thread-safe request handling
-- **Database Vault:** SQLite3 (`backend/nexus_review2.sqlite3`) with WAL journal mode, token session management, PBKDF2 password hashing, and tamper-evident SHA-256 audit logging
-- **Crawler:** Live same-origin crawler with priority privacy policy discovery, metadata extraction, tracker detection, cookie flag inspection, and private IP/SSRF blocking
-
-### 3. Agentic AI Intelligence Engine (10 Specialized Agents)
-1. **Reconnaissance Agent:** Maps endpoints, validates SSL/TLS certs, and collects metadata.
-2. **Privacy Policy Analysis Agent:** Extracts policy text and verifies purpose-specification disclosures.
-3. **Consent Analysis Agent:** Evaluates affirmative action, pre-ticked box absence, and withdrawal parity.
-4. **Data Retention Agent:** Analyzes storage limitations and statutory erasure commitments.
-5. **User Rights Agent:** Audits mechanisms for access, correction, erasure, and nomination under Sec 11–13.
-6. **Security & Breach Agent:** Observes transport security, cookie flags (`Secure`, `HttpOnly`, `SameSite`), and incident protocols.
-7. **Children Data Protection Agent:** Verifies age gates, parental consent workflows, and tracking restrictions (Sec 9).
-8. **Grievance Redressal Agent:** Validates publication of Grievance Officer contacts with statutory SLAs.
-9. **Compliance Intelligence Agent:** Computes weighted statutory readiness scores (0–100) and risk classifications.
-10. **Recommendation Agent:** Generates prioritized remediation engineering directives and code snippets.
-
----
-
-## 🌐 Chrome & Microsoft Edge Browser Extension
-
-The extension integrates directly with the DPDP NEXUS engine to deliver in-browser compliance intelligence:
-
-### Features:
-1. **Toolbar Popup:** Shows current domain, compliance score, risk level, and statutory checks matrix.
-2. **Instant "Analyze This Website" Button:** Reads active tab URL, submits to backend, displays progress, and renders live score.
-3. **Auto-Lookup:** Automatically queries backend for any prior assessment on the active domain.
-4. **Floating Privacy Badge:** Lightweight in-page overlay showing privacy score with expandable details.
-5. **Configurable Endpoints:** Seamless toggle between Localhost (`http://localhost:8000`) and Cloud Engine (`https://dpdp-nexus-api.onrender.com`).
-
-### Installation (Developer Mode):
-1. Open Google Chrome (`chrome://extensions`) or Microsoft Edge (`edge://extensions`).
-2. Toggle on **Developer mode** in the top right.
-3. Extract `DPDP-NEXUS-CHROME-EXTENSION.zip` (or `extension/` directory).
-4. Click **Load unpacked** and select the extension folder.
-
----
-
-## 📱 Mobile Experience & PWA
-
-- **Progressive Web App (PWA):** Installable directly from Chrome/Edge mobile browsers via `manifest.json` and `sw.js`.
-- **Android APK (`DPDP-NEXUS-ANDROID.apk`):**
-  - Standalone Android application with built-in navigation bar.
-  - Zero CORS redirect barriers, offline contingency page, and cleartext HTTP support for local intranet gateways.
-
----
-
-## 🧪 Automated Testing & Verification
-
-DPDP NEXUS includes an automated integration test suite covering all core modules:
-
-```bash
-python -m unittest backend.test_server -v
+```text
+dpdp-nexus/
+├── app/
+│   ├── main.py              # FastAPI application & unified API gateway
+│   ├── engine.py            # Compliance crawler, rule engine, & report generator
+│   ├── schema.sql           # SQLite database schema
+│   ├── catalog.json         # Statutory rules & requirements catalog
+│   └── static/
+│       ├── index.html       # Enterprise single-page application frontend
+│       ├── styles.css       # Platform UI stylesheet
+│       ├── app.js           # Frontend client & telemetry controller
+│       └── downloads/       # Downloadable client packages (APK & extensions)
+├── extension/
+│   ├── manifest.json        # Chrome & Edge Manifest V3 configuration
+│   ├── background.js        # Background service worker
+│   ├── content.js           # In-page DOM privacy inspection script
+│   ├── popup.html           # Toolbar popup interface
+│   ├── popup.js             # Extension controller & auto-lookup
+│   ├── popup.css            # Extension styling
+│   ├── options.html         # Extension settings page
+│   ├── options.js           # Settings controller
+│   └── icon.png             # Extension brand mark
+├── docs/
+│   ├── API_DOCUMENTATION.md # API endpoint specifications
+│   └── RENDER_DEPLOYMENT.md # Step-by-step Render deployment guide
+├── requirements.txt         # Minimal Python dependencies for Render
+├── render.yaml              # Render blueprint for ONE free web service
+├── README.md                # Project documentation
+└── .gitignore               # Repository ignore specifications
 ```
 
-### Verified Test Suites (12/12 Passing):
-- `test_01_create_history_detail_and_evidence`: End-to-end scan, history query, detail extraction, evidence persistence
-- `test_02_private_target_is_rejected`: Strict SSRF, DNS rebinding, and private IP blocking
-- `test_03_duplicate_assessment_id_is_rejected`: Conflict handling and ID idempotency
-- `test_04_malformed_json_is_rejected`: Input schema validation and sanitization
-- `test_05_zero_page_scan_is_failure_not_success`: Crawler evidence boundedness verification
-- `test_06_authentication_signup_signin_session`: User registration, PBKDF2 authentication, and session cookie validation
-- `test_07_digital_twin_xray_and_dataflow`: Digital twin graph extraction and data-flow mapping
-- `test_08_findings_and_remediation_lifecycle`: Finding status updates, remediation workflow, and severity sorting
-- `test_09_regulatory_oversight_and_complaints`: Grievance filing, regulatory complaints queue, and resolution tracking
-- `test_10_reports_and_ai_assistant`: HTML/PDF/JSON report generation and AI question-answering
-- `test_11_audit_logs_and_tamper_evidence`: Immutable audit trail with SHA-256 cryptographic verification
-- `test_12_enterprise_agent_and_extension_endpoints`: Multi-agent roster, browser extension API, compliance summary, and admin metrics
+---
+
+## 🚀 Quick Start (Local Development)
+
+### 1. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 2. Start the Server
+```bash
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+Or directly:
+```bash
+python -m app.main
+```
+
+### 3. Access Services
+- **Web Portal:** [http://localhost:8000/](http://localhost:8000/)
+- **Interactive Swagger Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Health Endpoint:** [http://localhost:8000/health](http://localhost:8000/health)
 
 ---
 
-## 📜 Statutory Framework & Methodology
+## ☁️ Deployment on Render (1 Free Web Service)
 
-DPDP NEXUS evaluates websites against the statutory rules of the **Digital Personal Data Protection Act, 2023 (India)**:
-- **Section 5:** Notice requirements and purpose specification
-- **Section 6:** Consent validity, granularity, and withdrawal parity
-- **Section 8:** Obligations of Data Fiduciaries, security safeguards, and grievance redressal
-- **Section 9:** Processing of personal data of children
-- **Section 11–14:** Data Principal rights (Access, Correction, Erasure, Grievance Redressal, Nomination)
-- **Section 16:** Transfer of personal data outside India
+This project is optimized to run as **ONE free Python web service** on Render.
 
-> **Disclaimer:** DPDP NEXUS provides technical and policy readiness risk indicators grounded in observable web evidence. It does not constitute legal certification or statutory legal advice.
+1. Push this repository to GitHub: `https://github.com/hema004-pjt/dpdp-nexus`.
+2. In Render, create a **New Blueprint** and connect your repository.
+3. Render automatically picks up `render.yaml`:
+   - **Language:** Python
+   - **Plan:** Free
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+4. Deploy! Your complete web application and API will be live at `https://<your-service>.onrender.com`.
+
+For detailed instructions, see [`docs/RENDER_DEPLOYMENT.md`](docs/RENDER_DEPLOYMENT.md).
+
+---
+
+## 🌐 Chrome & Microsoft Edge Extension
+
+Install the browser extension to audit websites in real time directly from your browser:
+
+1. Open `chrome://extensions` (or `edge://extensions`).
+2. Enable **Developer mode** (top right).
+3. Click **Load unpacked** and select the `extension/` directory.
+4. By default, the extension points to the deployed cloud engine with automatic fallback to `http://localhost:8000`.
+
+---
+
+## 📦 Downloadable Deliverables
+
+The application serves pre-built packages from `/download/<file>`:
+- **Android Native App:** `/downloads/DPDP-NEXUS-ANDROID.apk`
+- **Chrome Extension Package:** `/downloads/DPDP-NEXUS-CHROME-EXTENSION.zip`
+- **Edge Extension Package:** `/downloads/DPDP-NEXUS-EDGE-EXTENSION.zip`
+
+---
+
+## ⚖️ Statutory Coverage (DPDP Act 2023)
+
+| Provision | Checkpoint | Engine Verification |
+|---|---|---|
+| **Section 5** | Notice & Purpose Disclosure | Priority crawler identifies privacy notices and evaluates plain-language purpose specification. |
+| **Section 6** | Valid Consent Architecture | Verifies unbundled affirmative consent without pre-checked boxes. |
+| **Section 6(4)** | Withdrawal Parity | Checks for accessible consent revocation mechanisms. |
+| **Section 8** | Purpose-Linked Retention | Audits storage limitation disclosures and automated data erasure schedules. |
+| **Section 8(5)** | Security Safeguards | Inspects transport encryption (TLS 1.3), `Secure` and `HttpOnly` cookie flags. |
+| **Section 9** | Children's Data Protection | Flags missing verifiable parental consent and detects behavioral tracking scripts. |
+| **Section 11–12** | Data Principal Rights | Summary access, correction, erasure, and nomination workflows. |
+| **Section 13** | Grievance Redressal | Validates published Data Protection Officer contacts with 72h statutory SLAs. |

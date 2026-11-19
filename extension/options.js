@@ -1,6 +1,6 @@
 // Options script
 const DEFAULT_BACKEND = "http://localhost:8000";
-const DEFAULT_DASHBOARD = "http://localhost:3000/nexus/dashboard";
+const DEFAULT_DASHBOARD = "http://localhost:3000";
 
 const backendInput = document.getElementById("backendInput");
 const dashboardInput = document.getElementById("dashboardInput");

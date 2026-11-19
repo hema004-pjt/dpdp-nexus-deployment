@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Activity, Blocks, Building2, FileText, Gauge, Scale } from "lucide-react";
+import { Activity, AlertCircle, Building2, FileText, Gauge, Landmark } from "lucide-react";
 import { routes } from "@/config/routes";
 import { CtaBand, FeatureGrid, MarketingHero, SplitFeature } from "@/features/marketing/Sections";
 
 export const metadata: Metadata = {
   title: "For Organisations",
   description:
-    "Posture tracking, remediation ownership, monitoring, rights requests, incidents and reporting for privacy and legal teams.",
+    "Posture tracking, statutory findings, monitoring, regulatory oversight and reporting for privacy and legal teams.",
 };
 
 export default function OrganisationsPage() {
@@ -24,33 +24,33 @@ export default function OrganisationsPage() {
         eyebrow="Governance"
         title="The operational half of privacy work."
         items={[
-          { icon: Gauge, title: "Command Centre", body: "Posture orbit, trend, risk distribution, consent maturity, remediation progress and a compliance heatmap.", href: routes.commandCentre },
-          { icon: Blocks, title: "Remediation Centre", body: "Detected → assigned → in progress → review → verified → closed, with owner, department and evidence.", href: routes.remediation },
+          { icon: Gauge, title: "Command Centre", body: "Posture orbit, trend, risk distribution, consent maturity, findings progress and a compliance heatmap.", href: routes.commandCentre },
+          { icon: AlertCircle, title: "Findings", body: "Prioritised statutory gaps with owner, department, suggested action and evidence linkage.", href: routes.findings },
           { icon: Activity, title: "Monitoring", body: "A change timeline: notice edits, new trackers, consent interface changes and resolved issues.", href: routes.monitoring },
-          { icon: Scale, title: "Rights Requests", body: "Access, correction, erasure, grievance and nomination workflows with a status timeline.", href: routes.rights },
+          { icon: Landmark, title: "Regulatory Oversight", body: "Statutory oversight and compliance audit views structured around India's DPDP Act 2023.", href: routes.regulatory },
           { icon: Building2, title: "Auditor View", body: "Evidence-first, minimal decoration, maximum traceability: rule, evidence, decision, reviewer, history.", href: routes.auditor },
-          { icon: FileText, title: "Reports", body: "Executive, technical, compliance gap, evidence, remediation and consent report definitions.", href: routes.reports },
+          { icon: FileText, title: "Reports", body: "Executive, technical, compliance gap, evidence and consent report definitions.", href: routes.reports },
         ]}
       />
 
       <SplitFeature
-        eyebrow="Ownership"
-        title="Findings that nobody owns do not get fixed."
-        body="Every remediation task carries a person, a department, a due date and the evidence that will be re-checked at verification. Progress is visible by stage and by department, so the bottleneck is obvious."
+        eyebrow="Auditability"
+        title="Every finding is evidence-linked and traceable."
+        body="Nexus connects every compliance gap to the statutory rule it violates, the evidence that supports it, and a suggested action written for the team that will implement it."
         points={[
-          "Six-stage workflow with an explicit verification step before closure.",
-          "Department load view so recurring pressure points surface.",
-          "Suggested action written for the team that will implement it, not for the report.",
-          "Verified items retain their evidence so the fix is auditable later.",
+          "Findings are linked to DPDP Act 2023 sections by requirement ID.",
+          "Evidence is hashed and timestamped so the finding is independently verifiable.",
+          "Suggested actions are written for engineering teams, not for audit reports.",
+          "The full audit trail is downloadable in multiple formats.",
         ]}
         visual={
           <div className="space-y-2.5 rounded-lg border border-line bg-surface p-5">
             {[
-              { dept: "Digital Engineering", count: 4 },
-              { dept: "Legal & Compliance", count: 4 },
-              { dept: "Marketing", count: 3 },
-              { dept: "Information Security", count: 2 },
-              { dept: "Privacy Office", count: 1 },
+              { dept: "Consent Notice", count: 4 },
+              { dept: "Cookie Security", count: 4 },
+              { dept: "Data Sharing", count: 3 },
+              { dept: "Third Parties", count: 2 },
+              { dept: "Privacy Notice", count: 1 },
             ].map((row) => (
               <div key={row.dept}>
                 <div className="mb-1 flex justify-between text-xs">
@@ -67,9 +67,9 @@ export default function OrganisationsPage() {
       />
 
       <CtaBand
-        title="From a number to a named owner."
+        title="From a number to a named statutory gap."
         body="Nexus supports privacy operations. It does not replace legal judgement, and it does not certify compliance."
-        primary={{ label: "Open Remediation", href: routes.remediation }}
+        primary={{ label: "Open the Scan", href: routes.commandCentre }}
         secondary={{ label: "View reports", href: routes.reports }}
       />
     </>

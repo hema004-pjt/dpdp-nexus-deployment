@@ -3,9 +3,7 @@ import {
   AlertCircle,
   BookOpen,
   Bot,
-  CheckSquare,
   Clock,
-  Eye,
   FileSearch,
   FileText,
   Landmark,
@@ -14,10 +12,8 @@ import {
   ScanSearch,
   Settings,
   Share2,
-  ShieldAlert,
   Sliders,
   Store,
-  UserCheck,
   type LucideIcon,
 } from "lucide-react";
 import { routes } from "@/config/routes";
@@ -27,7 +23,7 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   description?: string;
-  badgeKey?: "findings" | "notifications" | "remediation";
+  badgeKey?: "findings" | "notifications";
 }
 
 export interface NavGroup {
@@ -75,22 +71,10 @@ export const appNav: NavGroup[] = [
     label: "Intelligence & Twin",
     items: [
       {
-        label: "Privacy X-Ray",
-        href: routes.xray,
-        icon: Eye,
-        description: "Discovered personal data fields and DOM selectors",
-      },
-      {
         label: "Compliance Twin",
         href: routes.dataFlow,
         icon: Network,
         description: "Observed data flow graph and system topology",
-      },
-      {
-        label: "AI Agents",
-        href: routes.agents,
-        icon: Bot,
-        description: "Modular privacy analysis and verification agents",
       },
       {
         label: "Consent Studio",
@@ -98,10 +82,22 @@ export const appNav: NavGroup[] = [
         icon: Sliders,
         description: "Consent posture, banner simulation and fairness",
       },
+      {
+        label: "Third Parties",
+        href: routes.thirdParties,
+        icon: Share2,
+        description: "Observed external domains, trackers and sharing",
+      },
+      {
+        label: "AI Agents",
+        href: routes.agents,
+        icon: Bot,
+        description: "Modular privacy analysis and verification agents",
+      },
     ],
   },
   {
-    label: "Governance & Action",
+    label: "Governance & Reports",
     items: [
       {
         label: "Findings",
@@ -109,13 +105,6 @@ export const appNav: NavGroup[] = [
         icon: AlertCircle,
         description: "Prioritised compliance gaps and technical observations",
         badgeKey: "findings",
-      },
-      {
-        label: "Remediation",
-        href: routes.remediation,
-        icon: CheckSquare,
-        description: "Assigned corrective actions, owners and due dates",
-        badgeKey: "remediation",
       },
       {
         label: "Rules Explorer",
@@ -136,33 +125,10 @@ export const appNav: NavGroup[] = [
         description: "Retention schedules, storage lifetimes and gaps",
       },
       {
-        label: "Third Parties",
-        href: routes.thirdParties,
-        icon: Share2,
-        description: "Observed external domains, trackers and sharing",
-      },
-    ],
-  },
-  {
-    label: "Regulatory & Oversight",
-    items: [
-      {
-        label: "Regulatory Workspace",
+        label: "Regulatory Oversight",
         href: routes.regulatory,
         icon: Landmark,
         description: "Authorized regulatory dashboard and complaints oversight",
-      },
-      {
-        label: "Incidents & Breach",
-        href: routes.incidents,
-        icon: ShieldAlert,
-        description: "Personal data breach tracking and statutory reporting",
-      },
-      {
-        label: "Principal Rights",
-        href: routes.rights,
-        icon: UserCheck,
-        description: "Access, correction, erasure and grievance requests",
       },
     ],
   },

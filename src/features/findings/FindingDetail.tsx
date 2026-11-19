@@ -266,9 +266,9 @@ export function FindingDetail({ findingId }: { findingId: string }) {
           <Card>
             <CardHeader title="Next steps" />
             <CardBody className="space-y-2">
-              <Link href={routes.remediation}>
+              <Link href={routes.rules}>
                 <Button size="sm" variant="secondary" fullWidth>
-                  Track in Remediation
+                  Statutory Rule Explorer
                 </Button>
               </Link>
               <Link href={routes.evidence}>

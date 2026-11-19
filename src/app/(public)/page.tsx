@@ -57,7 +57,7 @@ const AUDIENCES = [
   {
     icon: Gavel,
     title: "Researchers",
-    body: "Explore aggregate, privacy-preserving patterns across sectors in a clearly labelled research prototype view.",
+    body: "Explore aggregate, privacy-preserving compliance patterns across sectors and benchmark statutory readiness.",
     href: routes.publicExplorer,
   },
 ];
@@ -100,7 +100,7 @@ export default function LandingPage() {
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald" aria-hidden />
                   Privacy intelligence for India&apos;s DPDP ecosystem
                 </span>
-                <DemoBadge label="Live Engine Ready" compact />
+                <DemoBadge label="Compliance Engine Active" compact />
               </div>
             </Reveal>
 

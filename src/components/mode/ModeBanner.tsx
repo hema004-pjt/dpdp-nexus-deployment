@@ -37,15 +37,15 @@ export function ModeBanner({ className }: { className?: string }) {
         ) : (
           <Activity aria-hidden className="h-3.5 w-3.5 text-copper" />
         )}
-        {live ? (checking ? "Connecting to backend…" : "Backend connecting") : "Demo mode active"}
+        {live ? (checking ? "Connecting to backend…" : "Backend connecting") : "Reference baseline active"}
       </span>
 
       <span className="min-w-0 flex-1 text-ink-secondary">
         {live
           ? (checking
             ? "Checking backend availability…"
-            : "Connecting to the live backend engine. Run a website scan to create or update your assessment.")
-          : "Showing reference demonstration data. Run a website scan to connect to the live backend and create a real assessment."}
+            : "Connecting to the live compliance engine. Run a website scan to create or update your assessment.")
+          : "Displaying statutory reference baseline. Run a website scan to connect to the live engine and evaluate real-time evidence."}
       </span>
 
       {checking ? (
@@ -56,12 +56,12 @@ export function ModeBanner({ className }: { className?: string }) {
           onClick={() => switchTo(live ? "demo" : "live")}
           className="rounded-full border border-line-strong bg-surface px-3 py-1 font-medium text-ink transition-colors hover:bg-subtle"
         >
-          Switch to {live ? "demo" : "live"}
+          Switch to {live ? "baseline" : "live engine"}
         </button>
       ) : (
         <span className="inline-flex items-center gap-1.5 text-ink-tertiary">
           <TriangleAlert aria-hidden className="h-3.5 w-3.5" />
-          {live ? "Start backend: cd backend && python server.py" : "Backend offline"}
+          {live ? "Start backend: START-DPDP-NEXUS.bat" : "Backend offline"}
         </span>
       )}
     </div>
@@ -83,7 +83,7 @@ export function ModeTag({ className }: { className?: string }) {
       )}
     >
       {live ? <Radio aria-hidden className="h-3 w-3" /> : <Activity aria-hidden className="h-3 w-3" />}
-      {live ? "Live" : "Demo"}
+      {live ? "Live" : "Baseline"}
     </span>
   );
 }

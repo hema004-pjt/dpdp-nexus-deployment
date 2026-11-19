@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, ExternalLink, FileCheck, FileText, Loader2, Printer, ShieldCheck } from "lucide-react";
+import { Download, ExternalLink, Eye, FileCheck, FileText, Loader2, Printer, ShieldCheck, X } from "lucide-react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -23,6 +23,8 @@ export function ReportsWorkspace() {
   const [selectedAssessment, setSelectedAssessment] = useState<LiveAssessment | null>(null);
   const [loadingAssessment, setLoadingAssessment] = useState<boolean>(false);
   const [busyKind, setBusyKind] = useState<ReportKind | null>(null);
+  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+  const [previewLoading, setPreviewLoading] = useState<boolean>(false);
 
   useEffect(() => {
     review2Service.history(50).then((res) => {
@@ -45,6 +47,10 @@ export function ReportsWorkspace() {
     });
   }, [selectedAssessmentId]);
 
+  const reportUrl = selectedAssessmentId 
+    ? `${API_BASE}/reports/export/${encodeURIComponent(selectedAssessmentId)}?format=html`
+    : "";
+
   const downloadReport = (kind: ReportKind) => {
     if (!selectedAssessmentId) {
       push({
@@ -55,8 +61,7 @@ export function ReportsWorkspace() {
       return;
     }
     setBusyKind(kind);
-    const exportUrl = `${API_BASE}/reports/export/${encodeURIComponent(selectedAssessmentId)}?format=html`;
-    const win = window.open(exportUrl, "_blank");
+    const win = window.open(reportUrl, "_blank");
     if (win) {
       win.focus();
     }
@@ -66,6 +71,31 @@ export function ReportsWorkspace() {
       detail: "Official DPDP compliance docket opened in print-ready layout.",
     });
     setBusyKind(null);
+  };
+
+  const downloadHtmlFile = async () => {
+    if (!selectedAssessmentId) return;
+    try {
+      const res = await fetch(reportUrl);
+      const htmlText = await res.text();
+      const blob = new Blob([htmlText], { type: "text/html" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `DPDP-Docket-${selectedAssessmentId}.html`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      push({
+        tone: "success",
+        title: "Docket downloaded",
+        detail: "Audit docket saved as self-contained standalone HTML document.",
+      });
+    } catch {
+      push({
+        tone: "critical",
+        title: "Download failed",
+        detail: "Could not retrieve docket HTML. Please check backend connectivity.",
+      });
+    }
   };
 
   const exportJson = () => {
@@ -90,10 +120,24 @@ export function ReportsWorkspace() {
       <PageHeader
         eyebrow="Deliver"
         title="Statutory Reports & Dockets"
-        description="Generate official audit dockets and executive compliance summaries backed by real captured evidence and DPDP statutory rules."
+        description="Generate official consulting-firm grade audit dockets and executive compliance summaries backed by real captured evidence and DPDP statutory rules."
         actions={
           selectedAssessment ? (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                iconLeft={<Eye className="h-4 w-4" />}
+                onClick={() => setPreviewOpen(true)}
+              >
+                Live Preview
+              </Button>
+              <Button
+                variant="secondary"
+                iconLeft={<Download className="h-4 w-4" />}
+                onClick={downloadHtmlFile}
+              >
+                Download HTML
+              </Button>
               <Button
                 variant="secondary"
                 iconLeft={<Download className="h-4 w-4" />}
@@ -188,7 +232,7 @@ export function ReportsWorkspace() {
                 </div>
               </CardBody>
             </div>
-            <div className="p-5 pt-0">
+            <div className="p-5 pt-0 space-y-2">
               <Button
                 fullWidth
                 variant="accent"
@@ -196,14 +240,63 @@ export function ReportsWorkspace() {
                 onClick={() => downloadReport(definition.id)}
                 iconLeft={busyKind === definition.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}
               >
-                Generate &amp; Download PDF
+                Generate &amp; Print Docket
               </Button>
             </div>
           </Card>
         ))}
       </div>
 
-      {/* Live Report Preview Banner */}
+      {/* Live Report Preview Modal */}
+      {previewOpen && reportUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+          <div className="relative flex h-[90vh] w-full max-w-5xl flex-col rounded-2xl border border-line bg-surface shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between border-b border-line px-6 py-4 bg-subtle">
+              <div className="flex items-center gap-3">
+                <FileText className="h-5 w-5 text-burnt" />
+                <div>
+                  <h3 className="text-sm font-bold text-ink">Commercial Audit Docket Live Preview</h3>
+                  <p className="text-xs text-ink-secondary font-mono">Reference: {selectedAssessmentId}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  iconLeft={<Download className="h-3.5 w-3.5" />}
+                  onClick={downloadHtmlFile}
+                >
+                  Download HTML
+                </Button>
+                <Button
+                  size="sm"
+                  variant="accent"
+                  iconLeft={<Printer className="h-3.5 w-3.5" />}
+                  onClick={() => downloadReport("technical")}
+                >
+                  Print / Save PDF
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(false)}
+                  className="rounded-lg p-1.5 text-ink-tertiary hover:bg-surface hover:text-ink transition"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+            <div className="relative flex-1 bg-neutral-100 p-2 sm:p-4 overflow-hidden">
+              <iframe
+                src={reportUrl}
+                title="Statutory Report Preview"
+                className="h-full w-full rounded-xl border border-line/60 bg-white shadow-sm"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live Report Status Banner */}
       {selectedAssessment ? (
         <Card className="border-burnt/20 bg-gradient-to-r from-surface to-subtle">
           <CardBody>
@@ -219,14 +312,24 @@ export function ReportsWorkspace() {
                   </p>
                 </div>
               </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                iconRight={<ExternalLink className="h-3.5 w-3.5" />}
-                onClick={() => downloadReport("regulatory")}
-              >
-                Open Compliance View
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  iconLeft={<Eye className="h-3.5 w-3.5" />}
+                  onClick={() => setPreviewOpen(true)}
+                >
+                  Quick Preview
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  iconRight={<ExternalLink className="h-3.5 w-3.5" />}
+                  onClick={() => downloadReport("regulatory")}
+                >
+                  Open Full Docket
+                </Button>
+              </div>
             </div>
           </CardBody>
         </Card>

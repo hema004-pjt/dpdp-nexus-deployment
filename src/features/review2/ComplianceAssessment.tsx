@@ -107,7 +107,7 @@ export function ComplianceAssessment() {
       const result = await review2Service.latest();
       setAssessment(result);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The Review 2 backend could not be reached.");
+      setError(cause instanceof Error ? cause.message : "The compliance backend could not be reached.");
     } finally {
       setLoading(false);
     }
@@ -120,7 +120,7 @@ export function ComplianceAssessment() {
       const result = await review2Service.run(targetUrl);
       setAssessment(result);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The Review 2 assessment could not be completed.");
+      setError(cause instanceof Error ? cause.message : "The compliance assessment could not be completed.");
     } finally {
       setRunning(false);
     }
@@ -129,11 +129,11 @@ export function ComplianceAssessment() {
   useEffect(() => { void loadLatest(); }, []);
 
   if (loading && !assessment) {
-    return <div className="grid min-h-[60vh] place-items-center"><div className="text-center"><motion.div animate={{ rotate: 360 }} transition={{ duration: 1.1, repeat: Infinity, ease: "linear" }} className="mx-auto h-10 w-10 rounded-full border-2 border-line border-t-burnt" /><p className="mt-4 text-sm font-medium text-ink">Loading Review 2 intelligence engine…</p><p className="mt-1 text-xs text-ink-tertiary">Connecting to the local persistent backend.</p></div></div>;
+    return <div className="grid min-h-[60vh] place-items-center"><div className="text-center"><motion.div animate={{ rotate: 360 }} transition={{ duration: 1.1, repeat: Infinity, ease: "linear" }} className="mx-auto h-10 w-10 rounded-full border-2 border-line border-t-burnt" /><p className="mt-4 text-sm font-medium text-ink">Loading compliance intelligence engine…</p><p className="mt-1 text-xs text-ink-tertiary">Connecting to the persistent backend.</p></div></div>;
   }
 
   if (!assessment) {
-    return <div className="space-y-5"><PageHeader eyebrow="Review 2 · Compliance Intelligence" title="DPDP Compliance Assessment" description="The Review 2 engine requires the local backend. Start backend/server.py and reload this page." /><Card><CardBody><div className="rounded-lg border border-risk-high/25 bg-risk-high/5 p-5"><p className="font-medium text-ink">Backend connection required</p><p className="mt-2 text-sm text-ink-secondary">{error ?? "No assessment is available yet."}</p><div className="mt-4 rounded-md bg-surface p-3 font-mono text-xs text-ink-secondary">python backend/server.py</div><Button className="mt-4" variant="accent" onClick={loadLatest}>Retry connection</Button></div></CardBody></Card></div>;
+    return <div className="space-y-5"><PageHeader eyebrow="Compliance Intelligence" title="DPDP Compliance Assessment" description="The assessment engine requires the backend service. Start backend/server.py and reload this page." /><Card><CardBody><div className="rounded-lg border border-risk-high/25 bg-risk-high/5 p-5"><p className="font-medium text-ink">Backend connection required</p><p className="mt-2 text-sm text-ink-secondary">{error ?? "No assessment is available yet."}</p><div className="mt-4 rounded-md bg-surface p-3 font-mono text-xs text-ink-secondary">python backend/server.py</div><Button className="mt-4" variant="accent" onClick={loadLatest}>Retry connection</Button></div></CardBody></Card></div>;
   }
 
   const selected = assessment.requirements.find((item) => item.requirement.id === selectedId) ?? assessment.requirements[0];
@@ -161,7 +161,7 @@ export function ComplianceAssessment() {
       </Card>
 
       <PageHeader
-        eyebrow="Review 2 · Compliance Intelligence"
+        eyebrow="Compliance Intelligence"
         title="DPDP Compliance Assessment"
         description={`${assessment.source === "live_web_crawl" ? `Live crawl of ${assessment.target?.url ?? "the submitted public website"} (${assessment.target?.pagesScanned ?? 0} pages).` : "Showing the fixed research demonstration assessment; no live crawl is attached to this result."} Evidence-linked, deterministic evaluation reports risk indicators and potential gaps; it does not certify legal compliance.`}
         meta={<><Badge tone={assessment.source === "live_web_crawl" ? "success" : "neutral"} dot>{assessment.source === "live_web_crawl" ? "LIVE · PUBLIC CRAWL" : "DEMO · FIXED DATA"}</Badge><Badge tone="evidence" icon={<LockKeyhole className="h-3 w-3" />}>Evidence bounded</Badge><Badge tone="ai" icon={<Sparkles className="h-3 w-3" />}>Deterministic rule engine</Badge></>}
@@ -220,7 +220,7 @@ export function ComplianceAssessment() {
       </div>
 
       <Card>
-        <CardHeader title="Priority findings" description="Existing evidence-backed findings surfaced by the Review 2 assessment." icon={<ShieldAlert className="h-4 w-4" />} />
+        <CardHeader title="Priority findings" description="Evidence-backed findings surfaced by the latest compliance assessment." icon={<ShieldAlert className="h-4 w-4" />} />
         <CardBody className="grid gap-3 md:grid-cols-2">{criticalFindings.map((finding) => <motion.div key={finding.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="rounded-lg border border-line bg-subtle p-4"><div className="flex items-center justify-between gap-2"><SeverityPill severity={finding.severity} /><ConfidencePill value={finding.confidence} /></div><p className="mt-3 text-sm font-medium text-ink">{finding.title}</p><p className="mt-1 text-xs leading-relaxed text-ink-secondary">{finding.suggestedRemediation}</p><div className="mt-3 flex flex-wrap gap-1.5">{finding.evidenceIds.map((id) => <span key={id} className="rounded border border-evidence/25 bg-evidence/5 px-2 py-1 font-mono text-2xs text-evidence">{id}</span>)}</div></motion.div>)}</CardBody>
       </Card>
 

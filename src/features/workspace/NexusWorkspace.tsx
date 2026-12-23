@@ -94,7 +94,7 @@ function ScoreRing({ score }: { score: number }) {
 
 function StatusBadge({ result }: { result: string }) {
   return (
-    <span className={`inline-flex items-center rounded-full border px-2 py-1 font-mono text-[10px] font-semibold tracking-[0.08em] ${statusClass(result)}`}>
+    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold leading-none tracking-[0.06em] ${statusClass(result)}`}>
       {statusLabel[result] ?? result}
     </span>
   );
@@ -110,11 +110,20 @@ function Stat({ label, value, detail }: { label: string; value: string | number;
   );
 }
 
-function ProgressBar({ value }: { value: number }) {
+function progressTone(result?: string) {
+  if (result === "pass") return "bg-risk-resolved";
+  if (result === "fail") return "bg-risk-critical";
+  if (result === "insufficient_evidence") return "bg-evidence";
+  if (result === "not_applicable") return "bg-line-strong";
+  if (result === "review") return "bg-risk-medium";
+  return "bg-burnt";
+}
+
+function ProgressBar({ value, result }: { value: number; result?: string }) {
   return (
     <div className="h-2 overflow-hidden rounded-full bg-subtle">
       <motion.div
-        className="h-full rounded-full bg-burnt"
+        className={`h-full rounded-full ${progressTone(result)}`}
         initial={{ width: 0 }}
         animate={{ width: `${Math.max(0, Math.min(100, value))}%` }}
         transition={{ duration: 0.6 }}
@@ -133,28 +142,30 @@ function RequirementHeatmap({
   onSelect: (item: LiveRequirement) => void;
 }) {
   return (
-    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {assessment.requirements.map((item) => (
         <button
           type="button"
           key={item.id}
           onClick={() => onSelect(item)}
-          className={`group rounded-xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm ${
-            selected === item.id ? "border-burnt/50 bg-burnt/5" : "border-line bg-surface"
+          className={`group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-sm ${
+            selected === item.id ? "border-burnt/60 bg-burnt/5 ring-1 ring-burnt/20" : "border-line bg-surface hover:border-line-strong"
           }`}
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] text-ink-tertiary">{item.reference}</p>
-              <p className="mt-1 line-clamp-2 text-sm font-semibold text-ink">{item.title}</p>
-            </div>
+          <div className="flex w-full min-w-0 items-center justify-between gap-2">
+            <p className="min-w-0 truncate font-mono text-[10px] font-medium text-ink-tertiary" title={item.reference}>
+              {item.reference}
+            </p>
             <StatusBadge result={item.result} />
           </div>
-          <div className="mt-4">
-            <ProgressBar value={item.score} />
-            <div className="mt-1 flex items-center justify-between text-[10px] text-ink-tertiary">
-              <span>{item.category.replace("_", " ")}</span>
-              <span className="font-mono">{item.score}/100</span>
+          <p className="mt-2.5 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-ink">
+            {item.title}
+          </p>
+          <div className="mt-auto w-full pt-3">
+            <ProgressBar value={item.score} result={item.result} />
+            <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-ink-tertiary">
+              <span className="truncate capitalize">{item.category.replace(/_/g, " ")}</span>
+              <span className="shrink-0 font-mono font-medium text-ink-secondary">{item.score}/100</span>
             </div>
           </div>
         </button>
@@ -184,7 +195,7 @@ function RequirementTrace({ item }: { item: LiveRequirement | null }) {
             <div className="mb-2 flex justify-between text-xs text-ink-tertiary">
               <span>Requirement posture</span><span className="font-mono">{item.score}/100</span>
             </div>
-            <ProgressBar value={item.score} />
+            <ProgressBar value={item.score} result={item.result} />
           </div>
         </div>
         {item.rules.map((trace) => (
@@ -420,9 +431,9 @@ function CommercialDashboard({
           <p className="mt-1 text-xs text-ink-tertiary">Open findings</p>
         </div>
         <div className="rounded-xl border border-line bg-surface p-4">
-          <p className="text-eyebrow">Evidence Artefacts</p>
-          <p className="mt-2 font-display text-3xl font-semibold text-ink">{assessment.findings?.length ?? 0}</p>
-          <p className="mt-1 text-xs text-ink-tertiary">Verified telemetry</p>
+          <p className="text-eyebrow">Evidence Coverage</p>
+          <p className="mt-2 font-display text-3xl font-semibold text-ink">{assessment.evidenceCoverage}%</p>
+          <p className="mt-1 text-xs text-ink-tertiary">{assessment.target?.evidenceIds?.length ?? 0} artefacts linked</p>
         </div>
         <div className="rounded-xl border border-line bg-surface p-4">
           <p className="text-eyebrow">Rules Evaluated</p>
@@ -461,48 +472,17 @@ function CommercialDashboard({
         </div>
       </Card>
 
-      {/* ── Critical Findings & Requirement Heatmap ── */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader
-            title="Critical Findings"
-            description="Highest-severity gaps requiring immediate attention."
-            icon={<TriangleAlert className="h-4 w-4" />}
-            actions={<Link href={routes.findings} className="text-xs font-medium text-burnt hover:underline">All findings</Link>}
-          />
-          <CardBody>
-            {topFindings.length ? (
-              <div className="space-y-2">
-                {topFindings.map(finding => (
-                  <div key={finding.id} className="flex gap-3 rounded-xl border border-line bg-surface p-3.5 hover:border-line-strong transition">
-                    <div className="mt-0.5">
-                      {finding.severity === "critical" ? <CircleAlert className="h-4 w-4 text-risk-critical" /> : <TriangleAlert className="h-4 w-4 text-risk-medium" />}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-semibold text-ink leading-tight">{finding.title}</p>
-                        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-ink-tertiary">{finding.severity}</span>
-                      </div>
-                      <p className="mt-1 text-xs text-ink-secondary leading-relaxed line-clamp-2">{finding.suggestedRemediation}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-xl border border-dashed border-line p-8 text-center">
-                <CheckCircle2 className="mx-auto h-8 w-8 text-risk-resolved" />
-                <p className="mt-2 text-sm font-medium text-ink">No critical findings</p>
-                <p className="mt-1 text-xs text-ink-tertiary">The latest assessment found no critical or high-severity gaps.</p>
-              </div>
-            )}
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader title="DPDP Requirement Status" description="Click any card to trace its evidence chain." icon={<Target className="h-4 w-4" />} />
-          <CardBody><RequirementHeatmap assessment={assessment} selected={selected?.id ?? null} onSelect={setSelected} /></CardBody>
-        </Card>
-      </div>
+      {/* ── DPDP Requirement Status (full width so cards never overlap) ── */}
+      <Card>
+        <CardHeader
+          title="DPDP Requirement Status"
+          description="Select any statutory requirement below to inspect its underlying rule checks and supporting evidence."
+          icon={<Target className="h-4 w-4" />}
+        />
+        <CardBody>
+          <RequirementHeatmap assessment={assessment} selected={selected?.id ?? null} onSelect={setSelected} />
+        </CardBody>
+      </Card>
 
       {/* ── Requirement Trace (expandable) ── */}
       {selected && (
@@ -511,6 +491,42 @@ function CommercialDashboard({
           <CardBody><RequirementTrace item={selected} /></CardBody>
         </Card>
       )}
+
+      {/* ── Critical Findings ── */}
+      <Card>
+        <CardHeader
+          title="Critical Findings"
+          description="Highest-severity privacy gaps surfaced by the latest assessment that merit immediate review."
+          icon={<TriangleAlert className="h-4 w-4" />}
+          actions={<Link href={routes.findings} className="text-xs font-medium text-burnt hover:underline">All findings</Link>}
+        />
+        <CardBody>
+          {topFindings.length ? (
+            <div className="grid gap-3 md:grid-cols-2">
+              {topFindings.map(finding => (
+                <div key={finding.id} className="flex gap-3 rounded-xl border border-line bg-surface p-4 transition hover:border-line-strong">
+                  <div className="mt-0.5 shrink-0">
+                    {finding.severity === "critical" ? <CircleAlert className="h-4 w-4 text-risk-critical" /> : <TriangleAlert className="h-4 w-4 text-risk-medium" />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-semibold leading-snug text-ink">{finding.title}</p>
+                      <span className="shrink-0 rounded-full border border-line bg-subtle px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-ink-tertiary">{finding.severity}</span>
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">{finding.suggestedRemediation}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-line p-8 text-center">
+              <CheckCircle2 className="mx-auto h-8 w-8 text-risk-resolved" />
+              <p className="mt-2 text-sm font-medium text-ink">No critical findings</p>
+              <p className="mt-1 text-xs text-ink-tertiary">The latest assessment identified no critical or high-severity gaps.</p>
+            </div>
+          )}
+        </CardBody>
+      </Card>
 
       {/* ── Assessment History Table ── */}
       <Card>
@@ -589,7 +605,7 @@ function CommercialDashboard({
                 {latestHistory.map((item, i) => (
                   <g key={item.assessmentId}>
                     <circle cx={40 + i * (720 / Math.max(1, latestHistory.length - 1))} cy={125 - item.score * 1.05} r="5" fill="rgb(var(--accent-burnt))" />
-                    <text x={40 + i * (720 / Math.max(1, latestHistory.length - 1))} y={125 - item.score * 1.05 - 10} textAnchor="middle" fontSize="10" fill="rgb(var(--ink-tertiary))">{item.score}</text>
+                    <text x={40 + i * (720 / Math.max(1, latestHistory.length - 1))} y={125 - item.score * 1.05 - 10} textAnchor="middle" fontSize="10" fill="rgb(var(--text-tertiary))">{item.score}</text>
                   </g>
                 ))}
               </svg>

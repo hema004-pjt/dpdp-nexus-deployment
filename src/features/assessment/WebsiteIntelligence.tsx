@@ -78,7 +78,7 @@ export function WebsiteIntelligence() {
       push({
         tone: "success",
         title: "Live website assessment started",
-        detail: "Public pages were crawled and evaluated against the Review 2 DPDP engine.",
+        detail: "Public pages were crawled and evaluated against DPDP Act 2023 readiness criteria.",
       });
       router.push(routes.review2);
     } catch (cause) {
@@ -98,7 +98,7 @@ export function WebsiteIntelligence() {
       />
 
       <Notice tone="warning" title="Scope and permission">
-        Only assess websites you are authorised to assess. The live Review 2 crawler attempts
+        Only assess websites you are authorised to assess. The live crawler inspects
         publicly reachable same-origin pages and reports blocked or inaccessible pages as
         insufficient evidence rather than treating them as violations.
       </Notice>

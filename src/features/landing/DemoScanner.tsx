@@ -13,7 +13,7 @@ const stages = [
   { label: "Validating website URL", detail: "Checking public HTTP/HTTPS address" },
   { label: "Running live website crawler", detail: "Discovering publicly reachable pages" },
   { label: "Collecting privacy evidence", detail: "Extracting observable privacy signals" },
-  { label: "Evaluating DPDP requirements", detail: "Applying the Review 2 rule engine" },
+  { label: "Evaluating DPDP requirements", detail: "Applying statutory privacy readiness rules" },
   { label: "Building assessment", detail: "Preparing evidence-linked results" },
 ];
 
@@ -117,10 +117,6 @@ export function DemoScanner({
           >
             Enter a public website
           </label>
-
-          <span className="rounded-full border border-risk-resolved/30 bg-risk-resolved/5 px-2.5 py-1 text-2xs font-mono uppercase tracking-wider text-risk-resolved">
-            Live Review 2
-          </span>
         </div>
 
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -167,9 +163,9 @@ export function DemoScanner({
           </p>
         ) : (
           <p className="mt-2 text-xs leading-relaxed text-ink-tertiary">
-            The live crawler attempts publicly reachable pages, collects
-            observable privacy evidence, and evaluates it against the DPDP
-            Review 2 engine.
+            The live crawler inspects publicly reachable pages, extracts
+            observable privacy evidence, and evaluates it against DPDP Act 2023
+            readiness criteria.
           </p>
         )}
 
@@ -229,7 +225,7 @@ export function DemoScanner({
             className="mt-3 rounded-lg border border-risk-resolved/20 bg-risk-resolved/5 p-3 text-xs text-ink-secondary"
           >
             <strong className="text-ink">Live assessment completed.</strong>{" "}
-            Opening the evidence-linked Review 2 results.
+            Opening your evidence-linked privacy assessment.
           </motion.div>
         )}
       </div>

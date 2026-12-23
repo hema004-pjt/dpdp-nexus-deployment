@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { RegulatoryResearchView } from "@/features/views/RegulatoryResearchView";
-
-export const metadata: Metadata = { title: "Regulatory Research" };
+import { redirect } from "next/navigation";
+import { routes } from "@/config/routes";
 
 export default function RegulatoryPage() {
-  return <RegulatoryResearchView />;
+  redirect(routes.dashboard);
 }

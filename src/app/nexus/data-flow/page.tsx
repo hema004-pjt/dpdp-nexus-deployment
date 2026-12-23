@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { DataFlowMap } from "@/features/dataflow/DataFlowMap";
-
-export const metadata: Metadata = { title: "Data Flow" };
+import { redirect } from "next/navigation";
+import { routes } from "@/config/routes";
 
 export default function DataFlowPage() {
-  return <DataFlowMap />;
+  redirect(routes.dashboard);
 }

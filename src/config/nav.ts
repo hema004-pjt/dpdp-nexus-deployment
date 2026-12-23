@@ -1,14 +1,11 @@
 import {
   Activity,
   AlertCircle,
-  BookOpen,
   Bot,
   Clock,
   FileSearch,
   FileText,
-  Landmark,
   LayoutGrid,
-  Network,
   ScanSearch,
   Settings,
   Share2,
@@ -68,14 +65,8 @@ export const appNav: NavGroup[] = [
     ],
   },
   {
-    label: "Intelligence & Twin",
+    label: "Intelligence",
     items: [
-      {
-        label: "Compliance Twin",
-        href: routes.dataFlow,
-        icon: Network,
-        description: "Observed data flow graph and system topology",
-      },
       {
         label: "Consent Studio",
         href: routes.consent,
@@ -107,12 +98,6 @@ export const appNav: NavGroup[] = [
         badgeKey: "findings",
       },
       {
-        label: "Rules Explorer",
-        href: routes.rules,
-        icon: BookOpen,
-        description: "DPDP statutory requirements and test criteria",
-      },
-      {
         label: "Audit Reports",
         href: routes.reports,
         icon: FileText,
@@ -123,12 +108,6 @@ export const appNav: NavGroup[] = [
         href: routes.retention,
         icon: Clock,
         description: "Retention schedules, storage lifetimes and gaps",
-      },
-      {
-        label: "Regulatory Oversight",
-        href: routes.regulatory,
-        icon: Landmark,
-        description: "Authorized regulatory dashboard and complaints oversight",
       },
     ],
   },

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, FileSearch, GitBranch, Radar, Sliders } from "lucide-react";
+import { ArrowRight, FileSearch, Radar, Sliders } from "lucide-react";
 import { KeyValue } from "@/components/common/KeyValue";
 import { PageHeader, SectionTitle } from "@/components/common/PageHeader";
 import { ConfidencePill } from "@/components/common/Pills";
@@ -157,10 +157,9 @@ export function AssessmentDetail({ assessmentId }: { assessmentId: string }) {
 
       <div>
         <SectionTitle title="Jump into the detail" description="Every view reads from this assessment." />
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2">
           {[
             { href: routes.consent, icon: Sliders, label: "Consent Studio", detail: "Consent posture & simulation" },
-            { href: routes.dataFlow, icon: GitBranch, label: "Data Flow", detail: "Principal to third party" },
             { href: routes.evidence, icon: FileSearch, label: "Evidence Vault", detail: `${data.evidenceCount} captured artefacts` },
           ].map((item) => (
             <Link

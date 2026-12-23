@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Activity, AlertCircle, Building2, FileText, Gauge, Landmark } from "lucide-react";
+import { Activity, AlertCircle, Building2, FileText, Gauge } from "lucide-react";
 import { routes } from "@/config/routes";
 import { CtaBand, FeatureGrid, MarketingHero, SplitFeature } from "@/features/marketing/Sections";
 
 export const metadata: Metadata = {
   title: "For Organisations",
   description:
-    "Posture tracking, statutory findings, monitoring, regulatory oversight and reporting for privacy and legal teams.",
+    "Posture tracking, statutory findings, monitoring and reporting for privacy and legal teams.",
 };
 
 export default function OrganisationsPage() {
@@ -27,7 +27,6 @@ export default function OrganisationsPage() {
           { icon: Gauge, title: "Command Centre", body: "Posture orbit, trend, risk distribution, consent maturity, findings progress and a compliance heatmap.", href: routes.commandCentre },
           { icon: AlertCircle, title: "Findings", body: "Prioritised statutory gaps with owner, department, suggested action and evidence linkage.", href: routes.findings },
           { icon: Activity, title: "Monitoring", body: "A change timeline: notice edits, new trackers, consent interface changes and resolved issues.", href: routes.monitoring },
-          { icon: Landmark, title: "Regulatory Oversight", body: "Statutory oversight and compliance audit views structured around India's DPDP Act 2023.", href: routes.regulatory },
           { icon: Building2, title: "Auditor View", body: "Evidence-first, minimal decoration, maximum traceability: rule, evidence, decision, reviewer, history.", href: routes.auditor },
           { icon: FileText, title: "Reports", body: "Executive, technical, compliance gap, evidence and consent report definitions.", href: routes.reports },
         ]}

@@ -255,25 +255,20 @@ export function FindingDetail({ findingId }: { findingId: string }) {
                   ))}
                 </ul>
               )}
-              <Link href={routes.rules}>
-                <Button size="sm" variant="secondary" fullWidth className="mt-4">
-                  Open Rule Explorer
-                </Button>
-              </Link>
             </CardBody>
           </Card>
 
           <Card>
             <CardHeader title="Next steps" />
             <CardBody className="space-y-2">
-              <Link href={routes.rules}>
+              <Link href={routes.evidence}>
                 <Button size="sm" variant="secondary" fullWidth>
-                  Statutory Rule Explorer
+                  Open Evidence Vault
                 </Button>
               </Link>
-              <Link href={routes.evidence}>
+              <Link href={routes.reports}>
                 <Button size="sm" variant="ghost" fullWidth>
-                  Open Evidence Vault
+                  Generate Audit Report
                 </Button>
               </Link>
             </CardBody>

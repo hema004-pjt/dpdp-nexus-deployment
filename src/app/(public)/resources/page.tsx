@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpen, Code2, FileText, GraduationCap, Layers, ShieldQuestion } from "lucide-react";
+import { BookOpen, Code2, FileText, Layers, ShieldQuestion } from "lucide-react";
 import { Reveal } from "@/components/common/Reveal";
 import { Notice } from "@/components/ui/Feedback";
 import { routes } from "@/config/routes";
@@ -53,7 +53,6 @@ export default function ResourcesPage() {
           { icon: ShieldQuestion, title: "Interface fairness", body: "The patterns Nexus looks for in consent interfaces and how it measures them.", href: routes.fairness },
           { icon: Code2, title: "Developer tools", body: "DOM privacy scan, form detection, consent controls and third-party request review.", href: routes.developer },
           { icon: FileText, title: "Report definitions", body: "What each report contains, who it is for, and roughly how long it runs.", href: routes.reports },
-          { icon: GraduationCap, title: "Research view", body: "A clearly labelled prototype showing privacy-preserving aggregate patterns.", href: routes.regulatory },
         ]}
       />
 

@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { RuleExplorer } from "@/features/rules/RuleExplorer";
-
-export const metadata: Metadata = { title: "Rule Explorer" };
+import { redirect } from "next/navigation";
+import { routes } from "@/config/routes";
 
 export default function RulesPage() {
-  return <RuleExplorer />;
+  redirect(routes.dashboard);
 }

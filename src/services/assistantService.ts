@@ -30,7 +30,7 @@ const RESPONSES: Canned[] = [
       "- **Up to ₹50 Crore:** General penalty for other statutory non-compliances.\n" +
       "- **Up to ₹10,000:** Breach of duties by a Data Principal (Section 15).",
     citations: [
-      { label: "Statutory Rules", href: routes.rules },
+      { label: "All Findings", href: routes.findings },
       { label: "Audit Reports", href: routes.reports },
     ],
   },
@@ -84,8 +84,8 @@ const RESPONSES: Canned[] = [
       "- **Encryption at Rest:** Use AES-256 for persistent database storage and backups.\n" +
       "- **Section 8(5) Requirement:** Maintaining robust cryptographic safeguards is mandatory to protect against personal data breaches.",
     citations: [
-      { label: "Security Safeguards", href: routes.rules },
       { label: "Evidence Vault", href: routes.evidence },
+      { label: "All Findings", href: routes.findings },
     ],
   },
   {

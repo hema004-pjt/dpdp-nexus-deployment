@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { FileSearch, GitBranch, Radar, Scale, ShieldCheck, Sparkles } from "lucide-react";
+import { FileSearch, Radar, ShieldCheck, Sparkles } from "lucide-react";
 import { routes } from "@/config/routes";
 import { CtaBand, FeatureGrid, MarketingHero, SplitFeature } from "@/features/marketing/Sections";
 
@@ -50,10 +50,8 @@ export default function PrivacyIntelligencePage() {
         items={[
           { icon: Radar, title: "Live assessment", body: "Agents activate visibly, with an activity feed you can read while it runs.", href: routes.live },
           { icon: ShieldCheck, title: "Evidence vault", body: "Hashed artefacts with timestamps, agent attribution and finding linkage — ready for auditor review.", href: routes.evidence },
-          { icon: GitBranch, title: "Data flow", body: "An interactive map from the individual to every third party that appears to receive something.", href: routes.dataFlow },
           { icon: Sparkles, title: "Specialist agents", body: "Eleven mandates rather than one monolithic scan, each reporting its own confidence.", href: routes.agents },
-          { icon: Scale, title: "Rule evaluation", body: "Requirement-linked rules with declared tests and honest outcomes, including insufficient evidence.", href: routes.rules },
-          { icon: FileSearch, title: "Evidence vault", body: "Hashed artefacts with timestamps, agent attribution and finding linkage.", href: routes.evidence },
+          { icon: FileSearch, title: "Findings", body: "Prioritised compliance gaps and technical observations linked back to captured evidence.", href: routes.findings },
         ]}
       />
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "DPDP Nexus — Privacy Intelligence",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Evidence-bounded privacy readiness assessment against India's DPDP Act 2023 for any website.",
   "action": {
     "default_title": "DPDP Nexus",

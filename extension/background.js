@@ -1,15 +1,21 @@
 // DPDP Nexus — Manifest V3 Background Service Worker
-const DEFAULT_BACKEND = "http://localhost:8000";
-const DEFAULT_DASHBOARD = "http://localhost:3000/nexus/dashboard";
+const DEFAULT_BACKEND = "https://dpdp-nexus-web.vercel.app";
+const DEFAULT_DASHBOARD = "https://dpdp-nexus-web.vercel.app/nexus/dashboard";
+
+function normalizeBackendUrl(url) {
+  const clean = (url || "").trim().replace(/\/+$/, "");
+  if (!clean || clean.includes("dpdp-nexus.onrender.com")) return DEFAULT_BACKEND;
+  return clean;
+}
 
 chrome.runtime.onInstalled.addListener(() => {
   console.log("[DPDP Nexus Background] Service Worker installed.");
   
-  // Initialize storage defaults if not set
+  // Initialize storage defaults if not set or migrate deprecated endpoints
   chrome.storage.local.get(["backend", "dashboard", "autoBadge", "scanHistory"], (data) => {
     const updates = {};
-    if (!data.backend) updates.backend = DEFAULT_BACKEND;
-    if (!data.dashboard) updates.dashboard = DEFAULT_DASHBOARD;
+    if (!data.backend || data.backend.includes("dpdp-nexus.onrender.com")) updates.backend = DEFAULT_BACKEND;
+    if (!data.dashboard || data.dashboard.includes("localhost:3000")) updates.dashboard = DEFAULT_DASHBOARD;
     if (data.autoBadge === undefined) updates.autoBadge = true;
     if (!data.scanHistory) updates.scanHistory = [];
     if (Object.keys(updates).length > 0) {
@@ -42,7 +48,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
 // Background Scan Execution
 async function runBackgroundScan(url, tabId) {
   const settings = await chrome.storage.local.get(["backend", "dashboard", "scanHistory"]);
-  const backend = settings.backend || DEFAULT_BACKEND;
+  const backend = normalizeBackendUrl(settings.backend);
   const history = settings.scanHistory || [];
 
   try {
@@ -109,5 +115,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       sendResponse({ history: data.scanHistory || [] });
     });
     return true;
+  }
+  if (message.action === "OPEN_DASHBOARD") {
+    chrome.storage.local.get(["dashboard"], (data) => {
+      const target = data.dashboard && !data.dashboard.includes("localhost:3000")
+        ? data.dashboard
+        : DEFAULT_DASHBOARD;
+      chrome.tabs.create({ url: target });
+    });
+    return false;
   }
 });

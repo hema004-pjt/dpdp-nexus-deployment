@@ -23,21 +23,31 @@
     <!-- Engine Connection Status -->
     <div id="engineStatus" class="engine-bar">
       <span id="engineDot" class="status-dot"></span>
-      <span id="engineText">Checking backend engine…</span>
+      <span id="engineText">Checking compliance engine…</span>
     </div>
 
     <!-- Current Tab -->
     <section class="site-card">
       <div class="site-row">
-        <div>
+        <div class="site-info">
           <div class="site-eyebrow">CURRENT WEBSITE</div>
           <div id="url" class="site-url">Reading active tab…</div>
         </div>
-        <div id="privacyStatus" class="privacy-dot-wrap hidden">
-          <span id="privacyDot" class="privacy-dot" title="Privacy policy detection status"></span>
+        <div class="site-actions">
+          <button id="reloadTab" class="icon-action-btn" title="Reload active page and re-inspect privacy telemetry">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+            <span>Reload</span>
+          </button>
+          <div id="privacyStatus" class="privacy-dot-wrap hidden">
+            <span id="privacyDot" class="privacy-dot" title="Privacy policy detection status"></span>
+          </div>
         </div>
       </div>
       <div id="pageInsights" class="page-insights hidden">
+        <div id="telemetryRow" class="insight-item hidden">
+          <span class="insight-icon">🎯</span>
+          <span id="telemetryText" class="insight-text">DOM Telemetry Confidence: <strong>95%</strong></span>
+        </div>
         <div id="privacyPolicyRow" class="insight-item hidden">
           <span class="insight-icon">📄</span>
           <span class="insight-text"><strong>Privacy Policy</strong> detected on page</span>
@@ -73,7 +83,7 @@
     </div>
 
     <!-- Live Status & Score Section -->
-    <section id="status" class="status-card hidden">
+    <section id="status" class="status-card">
       <div class="score-row">
         <div class="dial-wrap">
           <svg viewBox="0 0 100 100" class="dial-svg">
@@ -87,25 +97,39 @@
         </div>
         <div class="score-meta">
           <div class="meta-label">COMPLIANCE POSTURE</div>
-          <div id="risk" class="risk-pill">— RISK</div>
-          <div id="pages" class="pages-note">0 pages evaluated</div>
-          <div id="assessmentDate" class="pages-note" style="margin-top:2px;"></div>
+          <div class="pills-row">
+            <div id="risk" class="risk-pill">— RISK</div>
+            <div id="confidencePill" class="confidence-pill" title="Overall statutory confidence score based on verified DOM telemetry and policy heuristics">
+              <span id="confidenceVal">--%</span> <span class="conf-lbl">CONFIDENCE</span>
+            </div>
+          </div>
+          <div id="pages" class="pages-note">Analyzing DOM telemetry…</div>
+          <div id="assessmentModeBadge" class="telemetry-chip">⚡ Live DOM Inspection</div>
+        </div>
+      </div>
+
+      <!-- Prominent Risk Alert Banner: Good to Go vs Risky -->
+      <div id="riskAlertCard" class="risk-alert-card risk-alert--good">
+        <div id="riskAlertIcon" class="risk-alert-icon">🛡️</div>
+        <div class="risk-alert-body">
+          <div id="riskAlertTitle" class="risk-alert-title">GOOD TO GO — LOW STATUTORY RISK</div>
+          <div id="riskAlertDesc" class="risk-alert-desc">Privacy notice and consent mechanisms detected on this page.</div>
         </div>
       </div>
 
       <!-- Key Findings -->
       <div id="findingsSection" class="hidden">
-        <div class="categories-title" style="margin-top:12px;">TOP FINDINGS</div>
+        <div class="categories-title" style="margin-top:12px;">TOP OBSERVATIONS & FINDINGS</div>
         <div id="findingsList" class="findings-list"></div>
       </div>
 
-      <!-- Categories Matrix -->
-      <div class="categories-title">STATUTORY READINESS (DPDP ACT 2023)</div>
+      <!-- Categories Matrix with Confidence Scores -->
+      <div class="categories-title">STATUTORY READINESS & CONFIDENCE (DPDP ACT 2023)</div>
       <div id="checks" class="checks-grid"></div>
     </section>
 
-    <!-- Error State -->
-    <div id="error" class="error-box hidden"></div>
+    <!-- Informative Notice (Non-blocking) -->
+    <div id="error" class="notice-box hidden"></div>
 
     <!-- Action Buttons -->
     <div class="action-row">
@@ -128,10 +152,10 @@
           <button type="button" id="setCloudBtn" class="preset-btn">Cloud Mode</button>
         </div>
         <label class="input-label">Backend API URL
-          <input id="backend" type="text" placeholder="http://localhost:8000">
+          <input id="backend" type="text" placeholder="https://dpdp-nexus-web.vercel.app">
         </label>
         <label class="input-label">Web Dashboard URL
-          <input id="dashboard" type="text" placeholder="http://localhost:3000/nexus/dashboard">
+          <input id="dashboard" type="text" placeholder="https://dpdp-nexus-web.vercel.app/nexus/dashboard">
         </label>
         <button id="save" class="save-btn">Save Configuration</button>
       </div>

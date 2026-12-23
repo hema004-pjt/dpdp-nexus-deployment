@@ -1,6 +1,12 @@
 // Options script
-const DEFAULT_BACKEND = "http://localhost:8000";
-const DEFAULT_DASHBOARD = "http://localhost:3000";
+const DEFAULT_BACKEND = "https://dpdp-nexus-web.vercel.app";
+const DEFAULT_DASHBOARD = "https://dpdp-nexus-web.vercel.app/nexus/dashboard";
+
+function normalizeBackendUrl(url) {
+  const clean = (url || "").trim().replace(/\/+$/, "");
+  if (!clean || clean.includes("dpdp-nexus.onrender.com")) return DEFAULT_BACKEND;
+  return clean;
+}
 
 const backendInput = document.getElementById("backendInput");
 const dashboardInput = document.getElementById("dashboardInput");
@@ -12,8 +18,10 @@ const historyContainer = document.getElementById("historyContainer");
 
 function load() {
   chrome.storage.local.get(["backend", "dashboard", "enableInPageBadge", "scanHistory"], (data) => {
-    backendInput.value = data.backend || DEFAULT_BACKEND;
-    dashboardInput.value = data.dashboard || DEFAULT_DASHBOARD;
+    backendInput.value = normalizeBackendUrl(data.backend);
+    dashboardInput.value = data.dashboard && !data.dashboard.includes("localhost:3000")
+      ? data.dashboard
+      : DEFAULT_DASHBOARD;
     badgeCheckbox.checked = data.enableInPageBadge !== false;
     renderHistory(data.scanHistory || []);
   });
@@ -52,9 +60,11 @@ function renderHistory(items) {
 }
 
 saveBtn.onclick = () => {
-  const backend = backendInput.value.trim().replace(/\/+$/, "") || DEFAULT_BACKEND;
+  const backend = normalizeBackendUrl(backendInput.value);
   const dashboard = dashboardInput.value.trim().replace(/\/+$/, "") || DEFAULT_DASHBOARD;
   const enableInPageBadge = badgeCheckbox.checked;
+  backendInput.value = backend;
+  dashboardInput.value = dashboard;
 
   chrome.storage.local.set({ backend, dashboard, enableInPageBadge }, () => {
     saveBtn.textContent = "✓ Settings Saved!";

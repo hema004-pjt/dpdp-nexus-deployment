@@ -173,7 +173,7 @@ export default function DownloadPage() {
               </div>
               <div>
                 <h2 className="text-lg font-semibold text-ink">Complete Platform ZIP</h2>
-                <p className="text-xs text-ink-secondary">Self-Contained • 5.5 MB • Zero-Dep Python</p>
+                <p className="text-xs text-ink-secondary">Latest Source • GitHub Archive • Zero-Dep Python</p>
               </div>
             </div>
 
@@ -193,14 +193,23 @@ export default function DownloadPage() {
             </div>
           </div>
 
-          <div className="mt-6">
+          <div className="mt-6 space-y-2">
             <a
-              href="/download/DPDP-NEXUS-COMPLETE.zip"
+              href="https://github.com/hema004-pjt/dpdp-nexus-deployment/archive/refs/heads/main.zip"
               download="DPDP-NEXUS-COMPLETE.zip"
               className="w-full inline-block"
             >
               <Button size="lg" variant="secondary" className="w-full" iconLeft={<Download className="h-4 w-4" />}>
-                Download Platform ZIP (5.5 MB)
+                Download Complete Source ZIP
+              </Button>
+            </a>
+            <a
+              href="/download/DIGITAL_TWIN_COMPLETE_CODE.txt"
+              download="DIGITAL_TWIN_COMPLETE_CODE.txt"
+              className="w-full inline-block"
+            >
+              <Button size="sm" variant="secondary" className="w-full text-xs" iconLeft={<Download className="h-3.5 w-3.5" />}>
+                Digital Twin Code (.txt)
               </Button>
             </a>
           </div>
